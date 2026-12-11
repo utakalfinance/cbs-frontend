@@ -1,8 +1,8 @@
-
 import axios from "axios";
+import { env } from "../config/env";
 
 const api = axios.create({
-  baseURL: "http://localhost:5002/api",
+  baseURL: env.apiBaseUrl,
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",

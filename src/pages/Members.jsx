@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 
 import api from "../lib/api";
+import { env } from "../config/env";
 import SideDrawer from "../components/common/SideDrawer";
 import usePermission from "../hooks/usePermission";
 
@@ -58,10 +59,7 @@ const formatCurrency = (amount) => {
   return `₹${num.toLocaleString("en-IN")}`;
 };
 
-const WEBSITE_BASE_URL = (import.meta.env.VITE_WEBSITE_URL || "").replace(
-  /\/$/,
-  ""
-);
+const WEBSITE_BASE_URL = env.websiteUrl;
 
 const isSafeUrl = (url) =>
   typeof url === "string" &&
