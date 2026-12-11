@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-slate-200, currentColor);
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    border-color: var(--color-slate-300);
+  }
+
+  body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: var(--color-slate-900);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  select:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #printable-deposit-voucher,
+  #printable-deposit-voucher *,
+  #printable-withdrawal-voucher,
+  #printable-withdrawal-voucher *,
+  #printable-transfer-voucher,
+  #printable-transfer-voucher *,
+  #printable-loan-kfs,
+  #printable-loan-kfs *,
+  #printable-loan-noc,
+  #printable-loan-noc *,
+  #printable-fd-receipt,
+  #printable-fd-receipt *,
+  #printable-rd-receipt,
+  #printable-rd-receipt *,
+  #printable-portal-statement,
+  #printable-portal-statement * {
+    visibility: visible !important;
+  }
+
+  #printable-deposit-voucher,
+  #printable-withdrawal-voucher,
+  #printable-transfer-voucher,
+  #printable-loan-kfs,
+  #printable-loan-noc,
+  #printable-fd-receipt,
+  #printable-rd-receipt,
+  #printable-portal-statement {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: 0 !important;
+    padding: 24px !important;
+    background: #ffffff !important;
+    border: none !important;
+    box-shadow: none !important;
+    width: 100% !important;
+    overflow: visible !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+}

@@ -1,0 +1,336 @@
+import { useEffect, useState } from "react";
+import { useAuth } from "../../context/AuthContext";
+
+const initialForm = {
+  employeeId: "",
+  fullName: "",
+  email: "",
+  password: "",
+  phone: "",
+  designation: "",
+  department: "operations",
+  branchCode: "MAIN",
+  branchName: "Main Branch",
+  role: "employee",
+  joiningDate: new Date().toISOString().slice(0, 10),
+  address: { line1: "", city: "", state: "", pincode: "" },
+  documentType: "Aadhaar / ID Proof",
+  documentNumber: "",
+};
+
+export default function EmployeeForm({
+  employee,
+  onSubmit,
+  onCancel,
+  loading,
+}) {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === "super_admin";
+  const [form, setForm] = useState(initialForm);
+
+  useEffect(() => {
+    if (employee) {
+      setForm({
+        ...initialForm,
+        employeeId: employee.employeeId || "",
+        fullName: employee.fullName || "",
+        email: employee.email || "",
+        phone: employee.phone || "",
+        designation: employee.designation || "",
+        department: employee.department || "operations",
+        branchCode: employee.branchCode || "MAIN",
+        branchName: employee.branchName || "Main Branch",
+        role: employee.role || "employee",
+        joiningDate: employee.joiningDate
+          ? employee.joiningDate.slice(0, 10)
+          : "",
+        address: {
+          ...initialForm.address,
+          ...(employee.address || {}),
+        },
+      });
+    } else {
+      setForm(initialForm);
+    }
+  }, [employee]);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    if (name.startsWith("address.")) {
+      const field = name.split(".")[1];
+      setForm((prev) => ({
+        ...prev,
+        address: { ...prev.address, [field]: value },
+      }));
+    } else {
+      setForm((prev) => ({ ...prev, [name]: value }));
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    if (employee) {
+      onSubmit({
+        fullName: form.fullName,
+        phone: form.phone,
+        designation: form.designation,
+        department: form.department,
+        branchCode: form.branchCode,
+        branchName: form.branchName,
+        role: form.role,
+        address: form.address,
+      });
+    } else {
+      onSubmit({
+        ...form,
+        documents: form.documentNumber.trim()
+          ? [
+              {
+                documentType: form.documentType.trim(),
+                documentNumber: form.documentNumber.trim(),
+              },
+            ]
+          : [],
+      });
+    }
+  };
+
+  const inputClass =
+    "w-full rounded-lg border border-gray-300 p-2.5 text-sm outline-none focus:border-blue-700";
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Full Name *
+          </label>
+          <input
+            name="fullName"
+            value={form.fullName}
+            onChange={handleChange}
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Employee ID {employee ? "(Read-only)" : "(Auto if blank)"}
+          </label>
+          <input
+            name="employeeId"
+            value={form.employeeId}
+            onChange={handleChange}
+            disabled={Boolean(employee)}
+            placeholder="e.g. EMP-101"
+            className={`${inputClass} uppercase disabled:bg-gray-100`}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Email Address *
+          </label>
+          <input
+            type="email"
+            name="email"
+            value={form.email}
+            onChange={handleChange}
+            required
+            disabled={Boolean(employee)}
+            className={`${inputClass} disabled:bg-gray-100`}
+          />
+        </div>
+
+        {!employee && (
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              Initial Password * (min 6 chars)
+            </label>
+            <input
+              type="password"
+              name="password"
+              value={form.password}
+              onChange={handleChange}
+              minLength={6}
+              required
+              className={inputClass}
+            />
+          </div>
+        )}
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Mobile Number *
+          </label>
+          <input
+            name="phone"
+            value={form.phone}
+            onChange={handleChange}
+            pattern="[6-9][0-9]{9}"
+            maxLength={10}
+            required
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Designation *
+          </label>
+          <input
+            name="designation"
+            value={form.designation}
+            onChange={handleChange}
+            required
+            placeholder="e.g. Senior Cashier"
+            className={inputClass}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Department *
+          </label>
+          <select
+            name="department"
+            value={form.department}
+            onChange={handleChange}
+            className={inputClass}
+          >
+            <option value="operations">Operations</option>
+            <option value="cash_teller">Cash & Teller</option>
+            <option value="loans">Loans</option>
+            <option value="accounts">Accounts</option>
+            <option value="audit_compliance">Audit & Compliance</option>
+            <option value="administration">Administration</option>
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            System Role *
+          </label>
+          <select
+            name="role"
+            value={form.role}
+            onChange={handleChange}
+            className={inputClass}
+          >
+            <option value="employee">Employee</option>
+            <option value="cashier">Cashier</option>
+            <option value="auditor">Auditor</option>
+            {isSuperAdmin && (
+              <>
+                <option value="branch_manager">Branch Manager</option>
+                <option value="super_admin">Super Admin</option>
+              </>
+            )}
+          </select>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Branch Code
+          </label>
+          <input
+            name="branchCode"
+            value={form.branchCode}
+            onChange={handleChange}
+            className={`${inputClass} uppercase`}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-medium text-gray-700">
+            Branch Name
+          </label>
+          <input
+            name="branchName"
+            value={form.branchName}
+            onChange={handleChange}
+            className={inputClass}
+          />
+        </div>
+      </div>
+
+      {!employee && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t pt-3">
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              ID Document Type
+            </label>
+            <input
+              name="documentType"
+              value={form.documentType}
+              onChange={handleChange}
+              className={inputClass}
+            />
+          </div>
+          <div>
+            <label className="mb-1 block text-xs font-medium text-gray-700">
+              Document Number
+            </label>
+            <input
+              name="documentNumber"
+              value={form.documentNumber}
+              onChange={handleChange}
+              placeholder="Optional"
+              className={inputClass}
+            />
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-t pt-3">
+        <input
+          name="address.line1"
+          value={form.address.line1}
+          onChange={handleChange}
+          placeholder="Address Line"
+          className={inputClass}
+        />
+        <input
+          name="address.city"
+          value={form.address.city}
+          onChange={handleChange}
+          placeholder="City"
+          className={inputClass}
+        />
+        <input
+          name="address.pincode"
+          value={form.address.pincode}
+          onChange={handleChange}
+          pattern="[0-9]{6}"
+          maxLength={6}
+          placeholder="6-digit PIN"
+          className={inputClass}
+        />
+      </div>
+
+      <div className="flex justify-end gap-3 border-t pt-3">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="rounded-lg border px-4 py-2 text-sm"
+          >
+            Cancel
+          </button>
+        )}
+        <button
+          type="submit"
+          disabled={loading}
+          className="rounded-lg bg-blue-700 px-5 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+        >
+          {loading
+            ? "Saving..."
+            : employee
+              ? "Update Employee"
+              : "Register Employee"}
+        </button>
+      </div>
+    </form>
+  );
+}
