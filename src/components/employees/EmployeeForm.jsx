@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useAuth } from "../../context/AuthContext";
+import { useState } from "react";
+import { useAuth } from "../../hooks/useAuth";
 
 const initialForm = {
   employeeId: "",
@@ -18,19 +18,9 @@ const initialForm = {
   documentNumber: "",
 };
 
-export default function EmployeeForm({
-  employee,
-  onSubmit,
-  onCancel,
-  loading,
-}) {
-  const { user } = useAuth();
-  const isSuperAdmin = user?.role === "super_admin";
-  const [form, setForm] = useState(initialForm);
-
-  useEffect(() => {
-    if (employee) {
-      setForm({
+const buildInitialEmployeeForm = (employee) =>
+  employee
+    ? {
         ...initialForm,
         employeeId: employee.employeeId || "",
         fullName: employee.fullName || "",
@@ -48,11 +38,18 @@ export default function EmployeeForm({
           ...initialForm.address,
           ...(employee.address || {}),
         },
-      });
-    } else {
-      setForm(initialForm);
-    }
-  }, [employee]);
+      }
+    : initialForm;
+
+export default function EmployeeForm({
+  employee,
+  onSubmit,
+  onCancel,
+  loading,
+}) {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === "super_admin";
+  const [form, setForm] = useState(() => buildInitialEmployeeForm(employee));
 
   const handleChange = (e) => {
     const { name, value } = e.target;

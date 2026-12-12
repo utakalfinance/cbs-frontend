@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { CheckCircle, Download, Printer } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../hooks/useAuth";
 import usePermission from "../../hooks/usePermission";
 import api from "../../lib/api";
+import { formatINR as formatBalance } from "../../utils/formatters";
 
 const labels = {
   savings: "Savings Account",
@@ -44,12 +45,6 @@ const freezeLabels = {
   total_freeze: "Total Freeze",
 };
 
-const formatBalance = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
 const formatUserRef = (user) => {
   if (!user) return null;
   if (typeof user === "string") return user;
@@ -73,35 +68,40 @@ export default function AccountDetails({ account, onRefreshAccount }) {
 
   const accountId = account?._id;
 
-  const fetchStatement = useCallback(async () => {
-    if (!accountId) return;
-    setLoadingStatement(true);
-    setStatementError("");
-    try {
-      const response = await api.get(`/accounts/${accountId}/statement`, {
-        params: {
-          page: statementPage,
-          limit: 25,
-          fromDate: fromDate || undefined,
-          toDate: toDate || undefined,
-        },
-      });
-      setStatementEntries(response.data?.data?.entries || []);
-      setStatementPagination(response.data?.data?.pagination || {});
-    } catch (err) {
-      setStatementError(
-        err.response?.data?.message || "Unable to load account statement."
-      );
-    } finally {
-      setLoadingStatement(false);
-    }
-  }, [accountId, statementPage, fromDate, toDate]);
-
   useEffect(() => {
-    if (activeTab === "statement" && accountId) {
-      fetchStatement();
-    }
-  }, [activeTab, accountId, fetchStatement]);
+    if (activeTab !== "statement" || !accountId) return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const response = await api.get(`/accounts/${accountId}/statement`, {
+          params: {
+            page: statementPage,
+            limit: 25,
+            fromDate: fromDate || undefined,
+            toDate: toDate || undefined,
+          },
+        });
+        if (!cancelled) {
+          setStatementError("");
+          setStatementEntries(response.data?.data?.entries || []);
+          setStatementPagination(response.data?.data?.pagination || {});
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setStatementError(
+            err.response?.data?.message || "Unable to load account statement."
+          );
+        }
+      } finally {
+        if (!cancelled) setLoadingStatement(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, accountId, statementPage, fromDate, toDate]);
 
   if (!account) return null;
 

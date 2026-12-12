@@ -1,14 +1,8 @@
 import { Printer, X } from "lucide-react";
-
-const formatINR = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(Number(amount) || 0);
-
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleDateString("en-IN") : "-";
+import {
+  formatINR,
+  formatNumericDate as formatDate,
+} from "../../utils/formatters";
 
 export function LoanKfsView({ loan, onClose }) {
   if (!loan) return null;

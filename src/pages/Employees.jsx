@@ -4,13 +4,7 @@ import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
 import EmployeeForm from "../components/employees/EmployeeForm";
 import EmployeeDetails from "../components/employees/EmployeeDetails";
-
-const statusStyles = {
-  active: "bg-green-100 text-green-700",
-  on_leave: "bg-yellow-100 text-yellow-800",
-  suspended: "bg-amber-100 text-amber-800",
-  inactive: "bg-gray-200 text-gray-700",
-};
+import { EMPLOYEE_STATUS_STYLES as statusStyles } from "../utils/statusStyles";
 
 export default function Employees() {
   const { can } = usePermission();
@@ -62,8 +56,39 @@ export default function Employees() {
   );
 
   useEffect(() => {
-    fetchEmployees(1);
-  }, [fetchEmployees]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { data } = await api.get("/employees", {
+          params: {
+            page: 1,
+            limit: 10,
+            search: filters.search,
+            department: filters.department,
+            employmentStatus: filters.employmentStatus,
+          },
+        });
+        if (!cancelled) {
+          setError("");
+          setEmployees(data.data || []);
+          setPagination(
+            data.pagination || { page: 1, totalPages: 1, total: 0 }
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load employees");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
 
   const handleSave = async (payload) => {
     try {
@@ -289,6 +314,7 @@ export default function Employees() {
               </button>
             </div>
             <EmployeeForm
+              key={formModal === "create" ? "create" : formModal?._id || "edit"}
               employee={formModal === "create" ? null : formModal}
               loading={saving}
               onCancel={() => setFormModal(null)}

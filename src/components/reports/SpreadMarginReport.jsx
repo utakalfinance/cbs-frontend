@@ -1,12 +1,6 @@
 import { useMemo, useState } from "react";
 import { Download, RotateCcw, SlidersHorizontal } from "lucide-react";
-
-const formatINR = (rupees = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(Number(rupees) || 0);
+import { formatINR } from "../../utils/formatters";
 
 const formatPct = (val = 0) => `${(Number(val) || 0).toFixed(2)}%`;
 

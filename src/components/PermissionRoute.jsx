@@ -1,7 +1,6 @@
-
 import { Navigate, Outlet } from "react-router-dom";
 
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import { hasPermission } from "../config/permissions";
 
 const PermissionRoute = ({ permission }) => {
@@ -15,7 +14,7 @@ const PermissionRoute = ({ permission }) => {
     return <Navigate to="/login" replace />;
   }
 
-  if (!hasPermission(user.role, permission)) {
+  if (!hasPermission(user, permission)) {
     return <Navigate to="/unauthorized" replace />;
   }
 

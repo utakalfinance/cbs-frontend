@@ -9,6 +9,10 @@ import {
 } from "lucide-react";
 
 import api from "../lib/api";
+import {
+  formatDateTime,
+  formatINR as formatAmount,
+} from "../utils/formatters";
 
 const STATUS_BADGES = {
   posted: {
@@ -72,22 +76,7 @@ const INITIAL_FILTERS = {
   toDate: "",
 };
 
-const formatAmount = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const formatDate = (date) =>
-  date
-    ? new Date(date).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "—";
+const formatDate = (date) => formatDateTime(date, "—");
 
 const Transactions = () => {
   const [transactions, setTransactions] = useState([]);
@@ -150,8 +139,47 @@ const Transactions = () => {
   );
 
   useEffect(() => {
-    void loadTransactions(1, filters);
-  }, [loadTransactions, filters]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const params = {
+          page: 1,
+          limit: 15,
+        };
+        for (const [k, v] of Object.entries(filters)) {
+          if (v) params[k] = v;
+        }
+        const response = await api.get("/transactions", { params });
+        if (!cancelled) {
+          setError("");
+          setTransactions(response.data.data || []);
+          if (response.data.summary) {
+            setSummary(response.data.summary);
+          }
+          setPagination(
+            response.data.pagination || {
+              page: 1,
+              totalPages: 1,
+              total: 0,
+            }
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message || "Unable to load transactions"
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;

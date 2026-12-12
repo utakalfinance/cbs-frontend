@@ -1,21 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import api from "../../lib/api";
-
-const formatINR = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const formatDate = (value) =>
-  value
-    ? new Date(value).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "-";
+import { formatDate, formatINR } from "../../utils/formatters";
 
 const addMonths = (startDate, months) => {
   const dt = new Date(startDate);

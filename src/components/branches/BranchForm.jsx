@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import api from "../../lib/api";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../hooks/useAuth";
 
 const initialForm = {
   branchCode: "",
@@ -23,38 +23,9 @@ const initialForm = {
   },
 };
 
-export default function BranchForm({ branch, onSubmit, onCancel, loading }) {
-  const { user } = useAuth();
-  const isSuperAdmin = user?.role === "super_admin";
-  const isEdit = Boolean(branch);
-  const lockAdminFields = isEdit && !isSuperAdmin;
-
-  const [form, setForm] = useState(initialForm);
-  const [managerOptions, setManagerOptions] = useState([]);
-
-  useEffect(() => {
-    if (!isSuperAdmin) return;
-    let cancelled = false;
-    api
-      .get("/employees", {
-        params: { role: "branch_manager", employmentStatus: "active", limit: 50 },
-      })
-      .then(({ data }) => {
-        if (!cancelled) {
-          setManagerOptions(data.data || []);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setManagerOptions([]);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [isSuperAdmin]);
-
-  useEffect(() => {
-    if (branch) {
-      setForm({
+const buildInitialBranchForm = (branch) =>
+  branch
+    ? {
         ...initialForm,
         branchCode: branch.branchCode || "",
         branchName: branch.branchName || "",
@@ -76,11 +47,37 @@ export default function BranchForm({ branch, onSubmit, onCancel, loading }) {
           ...initialForm.address,
           ...(branch.address || {}),
         },
+      }
+    : initialForm;
+
+export default function BranchForm({ branch, onSubmit, onCancel, loading }) {
+  const { user } = useAuth();
+  const isSuperAdmin = user?.role === "super_admin";
+  const isEdit = Boolean(branch);
+  const lockAdminFields = isEdit && !isSuperAdmin;
+
+  const [form, setForm] = useState(() => buildInitialBranchForm(branch));
+  const [managerOptions, setManagerOptions] = useState([]);
+
+  useEffect(() => {
+    if (!isSuperAdmin) return;
+    let cancelled = false;
+    api
+      .get("/employees", {
+        params: { role: "branch_manager", employmentStatus: "active", limit: 50 },
+      })
+      .then(({ data }) => {
+        if (!cancelled) {
+          setManagerOptions(data.data || []);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setManagerOptions([]);
       });
-    } else {
-      setForm(initialForm);
-    }
-  }, [branch]);
+    return () => {
+      cancelled = true;
+    };
+  }, [isSuperAdmin]);
 
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;

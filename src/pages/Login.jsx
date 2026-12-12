@@ -9,7 +9,7 @@ import {
   Mail,
   ShieldCheck,
 } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 
 const CURRENT_YEAR = new Date().getFullYear();
 

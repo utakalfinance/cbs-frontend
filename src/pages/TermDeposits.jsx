@@ -8,22 +8,11 @@ import FDDetails from "../components/termDeposits/FDDetails";
 import RDDetails from "../components/termDeposits/RDDetails";
 import TermDepositSchemeManager from "../components/termDeposits/TermDepositSchemeManager";
 import SideDrawer from "../components/common/SideDrawer";
-
-const formatINR = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleDateString("en-IN") : "-";
-
-const statusStyles = {
-  active: "bg-green-100 text-green-700",
-  matured: "bg-blue-100 text-blue-700",
-  premature_closed: "bg-amber-100 text-amber-800",
-  renewed: "bg-gray-200 text-gray-700",
-};
+import {
+  formatINR,
+  formatNumericDate as formatDate,
+} from "../utils/formatters";
+import { TERM_DEPOSIT_STATUS_STYLES as statusStyles } from "../utils/statusStyles";
 
 export default function TermDeposits() {
   const { can } = usePermission();
@@ -71,9 +60,39 @@ export default function TermDeposits() {
   );
 
   useEffect(() => {
-    setSelectedItem(null);
-    fetchItems(1);
-  }, [fetchItems]);
+    if (tab === "schemes") return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const endpoint =
+          tab === "fd" ? "/term-deposits/fd" : "/term-deposits/rd";
+        const { data } = await api.get(endpoint, {
+          params: { page: 1, limit: 10, search, status: statusFilter },
+        });
+        if (!cancelled) {
+          setError("");
+          setSelectedItem(null);
+          setItems(data.data || []);
+          setPagination(
+            data.pagination || { page: 1, totalPages: 1, total: 0 }
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message || "Unable to load term deposits"
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, search, statusFilter]);
 
   return (
     <div className="space-y-6">

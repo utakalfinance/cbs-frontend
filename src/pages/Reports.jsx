@@ -3,13 +3,7 @@ import { Download, RefreshCw } from "lucide-react";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
 import SpreadMarginReport from "../components/reports/SpreadMarginReport";
-
-const formatINR = (rupees = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(Number(rupees) || 0);
+import { formatINR } from "../utils/formatters";
 
 const TABS = [
   { id: "summary", label: "Executive Summary" },
@@ -117,8 +111,76 @@ export default function Reports() {
   );
 
   useEffect(() => {
-    loadActiveTab(1);
-  }, [loadActiveTab]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const baseParams = {
+          ...(dateRange.fromDate ? { fromDate: dateRange.fromDate } : {}),
+          ...(dateRange.toDate ? { toDate: dateRange.toDate } : {}),
+        };
+
+        if (activeTab === "summary") {
+          const { data } = await api.get("/reports/summary", {
+            params: baseParams,
+          });
+          if (!cancelled) setSummary(data.data);
+        } else if (activeTab === "transactions") {
+          const { data } = await api.get("/reports/transactions", {
+            params: {
+              ...baseParams,
+              ...(txFilters.transactionType
+                ? { transactionType: txFilters.transactionType }
+                : {}),
+              ...(txFilters.status ? { status: txFilters.status } : {}),
+              page: 1,
+              limit: 15,
+            },
+          });
+          if (!cancelled) setTxReport(data.data);
+        } else if (activeTab === "term_deposits") {
+          const { data } = await api.get("/reports/term-deposits", {
+            params: {
+              ...baseParams,
+              ...(tdStatus ? { status: tdStatus } : {}),
+            },
+          });
+          if (!cancelled) setTdReport(data.data);
+        } else if (activeTab === "loans") {
+          const { data } = await api.get("/reports/loans", {
+            params: {
+              ...baseParams,
+              ...(loanFilters.loanType
+                ? { loanType: loanFilters.loanType }
+                : {}),
+              ...(loanFilters.status ? { status: loanFilters.status } : {}),
+            },
+          });
+          if (!cancelled) setLoanReport(data.data);
+        } else if (activeTab === "financials") {
+          const { data } = await api.get("/reports/financial-statements", {
+            params: asOfDate ? { asOfDate } : {},
+          });
+          if (!cancelled) setFinancials(data.data);
+        } else if (activeTab === "spread") {
+          const { data } = await api.get("/reports/spread-margin");
+          if (!cancelled) setSpreadReport(data.data);
+        }
+
+        if (!cancelled) setError("");
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Failed to load report");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, dateRange, txFilters, tdStatus, loanFilters, asOfDate]);
 
   const handleExportCsv = async (reportType) => {
     try {

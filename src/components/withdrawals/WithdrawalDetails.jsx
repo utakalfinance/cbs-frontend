@@ -1,27 +1,13 @@
 import { useState } from "react";
 import { Ban, CheckCircle, Printer, RotateCcw, XCircle } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../hooks/useAuth";
 import usePermission from "../../hooks/usePermission";
 import api from "../../lib/api";
 import { amountToIndianWords } from "../../utils/numberToWords";
-
-const formatAmount = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const formatDate = (value) =>
-  value
-    ? new Date(value).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-        hour12: true,
-      })
-    : "-";
+import {
+  formatDateTime as formatDate,
+  formatINR as formatAmount,
+} from "../../utils/formatters";
 
 export default function WithdrawalDetails({ withdrawal, onUpdated, onClose }) {
   const { user } = useAuth();

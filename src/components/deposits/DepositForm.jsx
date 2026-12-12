@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Search, ShieldCheck, Wallet } from "lucide-react";
 import api from "../../lib/api";
 import { amountToIndianWords } from "../../utils/numberToWords";
+import { formatINR as formatBalance } from "../../utils/formatters";
 
 const DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
 
@@ -30,12 +31,6 @@ const initialForm = {
   remitterBank: "",
   remarks: "",
 };
-
-const formatBalance = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
 
 const createIdempotencyKey = () =>
   typeof crypto !== "undefined" && crypto.randomUUID

@@ -1,16 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Edit3, Eye, Plus, RefreshCw, Search, X } from "lucide-react";
 import api from "../lib/api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
 import BranchForm from "../components/branches/BranchForm";
 import BranchDetails from "../components/branches/BranchDetails";
-
-const statusStyles = {
-  active: "bg-green-100 text-green-700",
-  inactive: "bg-amber-100 text-amber-800",
-  closed: "bg-red-100 text-red-700",
-};
+import { BRANCH_STATUS_STYLES as statusStyles } from "../utils/statusStyles";
 
 export default function Branches() {
   const { user } = useAuth();
@@ -64,8 +59,37 @@ export default function Branches() {
   );
 
   useEffect(() => {
-    fetchBranches(1);
-  }, [fetchBranches]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { data } = await api.get("/branches", {
+          params: {
+            page: 1,
+            limit: 10,
+            search: filters.search,
+            branchType: filters.branchType,
+            status: filters.status,
+          },
+        });
+        if (!cancelled) {
+          setError("");
+          setBranches(data.data || []);
+          setPagination(data.pagination || { page: 1, pages: 1, total: 0 });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load branches");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
 
   const handleSave = async (payload) => {
     try {
@@ -303,6 +327,7 @@ export default function Branches() {
               </button>
             </div>
             <BranchForm
+              key={formModal === "create" ? "create" : formModal?._id || "edit"}
               branch={formModal === "create" ? null : formModal}
               loading={saving}
               onCancel={() => setFormModal(null)}
@@ -325,6 +350,7 @@ export default function Branches() {
               </button>
             </div>
             <BranchDetails
+              key={selectedBranch?._id}
               branch={selectedBranch}
               onUpdated={(updated) => {
                 setSelectedBranch(updated);

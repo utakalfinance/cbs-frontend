@@ -1,17 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CheckCircle, XCircle, RefreshCw } from "lucide-react";
 import api from "../lib/api";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
-
-const formatDate = (date) =>
-  date ? new Date(date).toLocaleString("en-IN") : "-";
-
-const formatAmount = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
+import {
+  formatDateTime as formatDate,
+  formatINR as formatAmount,
+} from "../utils/formatters";
 
 const QUEUE_TABS = [
   { id: "deposits", label: "Deposits", perm: "deposits.view" },
@@ -161,8 +156,115 @@ export default function PendingApprovals() {
   );
 
   useEffect(() => {
-    fetchAllQueues({ silent: false });
-  }, [fetchAllQueues]);
+    let cancelled = false;
+
+    (async () => {
+      if (inFlightRef.current) return;
+      inFlightRef.current = true;
+      try {
+        const [depRes, wdRes, trfRes, depRevRes, wdRevRes, trfRevRes] =
+          await Promise.all([
+            canViewDeposits
+              ? api.get("/deposits", {
+                  params: { status: "pending", page: 1, limit: 50 },
+                })
+              : Promise.resolve({ data: { data: [] } }),
+            canViewWithdrawals
+              ? api.get("/withdrawals", {
+                  params: { status: "pending", page: 1, limit: 50 },
+                })
+              : Promise.resolve({ data: { data: [] } }),
+            canViewTransfers
+              ? api.get("/transfers", {
+                  params: { status: "pending", page: 1, limit: 50 },
+                })
+              : Promise.resolve({ data: { data: [] } }),
+            canReverseDeposits
+              ? api.get("/deposits", {
+                  params: {
+                    status: "approved",
+                    reversalStatus: "pending",
+                    page: 1,
+                    limit: 50,
+                  },
+                })
+              : Promise.resolve({ data: { data: [] } }),
+            canReverseWithdrawals
+              ? api.get("/withdrawals", {
+                  params: {
+                    status: "approved",
+                    reversalStatus: "pending",
+                    page: 1,
+                    limit: 50,
+                  },
+                })
+              : Promise.resolve({ data: { data: [] } }),
+            canReverseTransfers
+              ? api.get("/transfers", {
+                  params: {
+                    status: "approved",
+                    reversalStatus: "pending",
+                    page: 1,
+                    limit: 50,
+                  },
+                })
+              : Promise.resolve({ data: { data: [] } }),
+          ]);
+
+        if (cancelled) return;
+
+        const reversals = [
+          ...(depRevRes.data?.data || []).map((d) => ({
+            ...d,
+            _queueType: "deposits",
+          })),
+          ...(wdRevRes.data?.data || []).map((w) => ({
+            ...w,
+            _queueType: "withdrawals",
+          })),
+          ...(trfRevRes.data?.data || []).map((t) => ({
+            ...t,
+            _queueType: "transfers",
+          })),
+        ].sort(
+          (a, b) =>
+            new Date(b.reversalRequestedAt || b.updatedAt) -
+            new Date(a.reversalRequestedAt || a.updatedAt)
+        );
+
+        setError("");
+        setQueues({
+          deposits: depRes.data?.data || [],
+          withdrawals: wdRes.data?.data || [],
+          transfers: trfRes.data?.data || [],
+          reversals,
+        });
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message || "Unable to load pending approvals"
+          );
+        }
+      } finally {
+        inFlightRef.current = false;
+        if (!cancelled) {
+          setLoading(false);
+          setRefreshing(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    canViewDeposits,
+    canViewWithdrawals,
+    canViewTransfers,
+    canReverseDeposits,
+    canReverseWithdrawals,
+    canReverseTransfers,
+  ]);
 
   const handleAction = async (queueType, id, action) => {
     let body;

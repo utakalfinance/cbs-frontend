@@ -2,24 +2,10 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, Check, CheckCircle, Copy, Lock, Printer } from "lucide-react";
 import api from "../../lib/api";
 import usePermission from "../../hooks/usePermission";
+import { formatDate, formatINR } from "../../utils/formatters";
 
 const FD_PREMATURE_PENALTY_RATE = 1.0;
 const FD_MIN_INTEREST_DAYS = 7;
-
-const formatINR = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const formatDate = (value) =>
-  value
-    ? new Date(value).toLocaleDateString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      })
-    : "-";
 
 const statusConfig = {
   active: {

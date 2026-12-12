@@ -2,12 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Power, Sparkles } from "lucide-react";
 import api from "../../lib/api";
 import usePermission from "../../hooks/usePermission";
-
-const formatINR = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
+import { formatINR } from "../../utils/formatters";
 
 const categoryLabels = {
   regular: "Regular Savings",
@@ -62,8 +57,30 @@ export default function SavingsProductManager() {
   }, []);
 
   useEffect(() => {
-    fetchProducts();
-  }, [fetchProducts]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { data } = await api.get("/accounts/products");
+        if (!cancelled) {
+          setError("");
+          setProducts(data.data || []);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message || "Unable to load savings schemes"
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSeed = async () => {
     try {

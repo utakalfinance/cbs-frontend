@@ -1,35 +1,6 @@
 import { Eye } from "lucide-react";
-
-const STATUS_STYLE = {
-  pending: {
-    pill: "bg-amber-50 text-amber-800 border-amber-200",
-    dot: "bg-amber-500",
-  },
-  active: {
-    pill: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    dot: "bg-emerald-500",
-  },
-  inactive: {
-    pill: "bg-yellow-50 text-yellow-800 border-yellow-200",
-    dot: "bg-yellow-500",
-  },
-  dormant: {
-    pill: "bg-orange-50 text-orange-800 border-orange-200",
-    dot: "bg-orange-500",
-  },
-  rejected: {
-    pill: "bg-red-50 text-red-700 border-red-200",
-    dot: "bg-red-500",
-  },
-  frozen: {
-    pill: "bg-blue-50 text-blue-700 border-blue-200",
-    dot: "bg-blue-500",
-  },
-  closed: {
-    pill: "bg-slate-100 text-slate-600 border-slate-200",
-    dot: "bg-slate-400",
-  },
-};
+import { formatINR as formatBalance } from "../../utils/formatters";
+import { DOT_STATUS_STYLES as STATUS_STYLE } from "../../utils/statusStyles";
 
 const freezeLabels = {
   debit_freeze: "Debit Freeze",
@@ -43,12 +14,6 @@ const accountLabels = {
   fixed_deposit: "Fixed Deposit",
   recurring_deposit: "Recurring Deposit",
 };
-
-const formatBalance = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
 
 export default function AccountTable({ accounts, onView }) {
   if (!accounts.length) {

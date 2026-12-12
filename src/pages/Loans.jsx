@@ -15,41 +15,14 @@ import usePermission from "../hooks/usePermission";
 import LoanApplicationForm from "../components/loans/LoanApplicationForm";
 import LoanDetails from "../components/loans/LoanDetails";
 import LoanModal from "../components/loans/LoanModal";
+import { formatINR } from "../utils/formatters";
+import { DOT_STATUS_STYLES as STATUS_STYLE } from "../utils/statusStyles";
 
 const FREQUENCY_LABEL = {
   monthly: "Monthly",
   daily: "Daily",
   weekly: "Weekly",
   fortnightly: "15 Days",
-};
-
-const formatINR = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const STATUS_STYLE = {
-  applied: {
-    pill: "bg-amber-50 text-amber-800 border-amber-200",
-    dot: "bg-amber-500",
-  },
-  approved: {
-    pill: "bg-blue-50 text-blue-700 border-blue-200",
-    dot: "bg-blue-500",
-  },
-  rejected: {
-    pill: "bg-red-50 text-red-700 border-red-200",
-    dot: "bg-red-500",
-  },
-  disbursed: {
-    pill: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    dot: "bg-emerald-500",
-  },
-  closed: {
-    pill: "bg-slate-100 text-slate-600 border-slate-200",
-    dot: "bg-slate-400",
-  },
 };
 
 const ASSET_STYLE = {
@@ -129,8 +102,41 @@ export default function Loans() {
   );
 
   useEffect(() => {
-    fetchLoans(1);
-  }, [fetchLoans]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { data } = await api.get("/loans", {
+          params: {
+            page: 1,
+            limit: 10,
+            search: filters.search,
+            loanType: filters.loanType,
+            status: filters.status,
+            assetClassification: filters.assetClassification || undefined,
+          },
+        });
+        if (!cancelled) {
+          setError("");
+          setLoans(data.data || []);
+          setSummary(data.summary || {});
+          setPagination(
+            data.pagination || { page: 1, totalPages: 1, total: 0 }
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load loans");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
 
   const handleRunLoanEod = async () => {
     try {

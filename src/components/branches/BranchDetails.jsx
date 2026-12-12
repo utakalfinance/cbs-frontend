@@ -1,45 +1,39 @@
 import { useEffect, useState } from "react";
 import api from "../../lib/api";
 import usePermission from "../../hooks/usePermission";
-
-const formatINR = (paise) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format((paise || 0) / 100);
+import { formatPaiseToINR as formatINR } from "../../utils/formatters";
 
 export default function BranchDetails({ branch, onUpdated, onClose }) {
   const { can } = usePermission();
   const canManageStatus = can("branches.delete");
 
+  const branchId = branch?._id;
   const [details, setDetails] = useState(branch);
-  const [loadingRoster, setLoadingRoster] = useState(false);
+  const [loadingRoster, setLoadingRoster] = useState(Boolean(branchId));
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    setDetails(branch);
-    if (!branch?._id) return;
+    if (!branchId) return;
 
     let cancelled = false;
-    setLoadingRoster(true);
-    api
-      .get(`/branches/${branch._id}`)
-      .then(({ data }) => {
+    (async () => {
+      try {
+        const { data } = await api.get(`/branches/${branchId}`);
         if (!cancelled && data?.data) {
           setDetails(data.data);
         }
-      })
-      .catch(() => {})
-      .finally(() => {
+      } catch {
+        // ignore transient errors
+      } finally {
         if (!cancelled) setLoadingRoster(false);
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;
     };
-  }, [branch]);
+  }, [branchId]);
 
   if (!details) return null;
 

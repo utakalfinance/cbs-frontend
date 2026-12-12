@@ -2,19 +2,15 @@ import { useCallback, useEffect, useState } from "react";
 import { Eye, Plus, RefreshCw, RotateCcw, Search } from "lucide-react";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import DepositForm from "../components/deposits/DepositForm";
 import DepositDetails from "../components/deposits/DepositDetails";
 import SideDrawer from "../components/common/SideDrawer";
-
-const statusStyles = {
-  pending: "bg-yellow-100 text-yellow-800",
-  verified: "bg-blue-100 text-blue-800",
-  approved: "bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-800",
-  reversed: "bg-gray-200 text-gray-700",
-  bounced: "bg-rose-100 text-rose-800",
-};
+import {
+  formatDateTime as formatDate,
+  formatINR as formatAmount,
+} from "../utils/formatters";
+import { TRANSACTION_STATUS_STYLES as statusStyles } from "../utils/statusStyles";
 
 const clearingLabels = {
   pending_clearing: {
@@ -40,23 +36,6 @@ const INITIAL_FILTERS = {
   fromDate: "",
   toDate: "",
 };
-
-const formatAmount = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const formatDate = (value) =>
-  value
-    ? new Date(value).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "-";
 
 export default function Deposits() {
   const { user } = useAuth();
@@ -118,8 +97,42 @@ export default function Deposits() {
   );
 
   useEffect(() => {
-    void fetchDeposits(1, filters);
-  }, [fetchDeposits, filters]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const params = { page: 1, limit: 12 };
+        for (const [k, v] of Object.entries(filters)) {
+          if (v) params[k] = v;
+        }
+        const response = await api.get("/deposits", { params });
+        if (!cancelled) {
+          setError("");
+          setDeposits(response.data.data || []);
+          if (response.data.summary) {
+            setSummary(response.data.summary);
+          }
+          setPagination(
+            response.data.pagination || {
+              page: 1,
+              totalPages: 1,
+              total: 0,
+            }
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load deposits");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;

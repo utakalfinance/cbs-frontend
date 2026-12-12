@@ -29,7 +29,7 @@ export default function Settings() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
-  const applyResponse = (data) => {
+  const applyResponse = useCallback((data) => {
     setForm({
       institution: {
         bankName: data.institution?.bankName || "",
@@ -63,7 +63,7 @@ export default function Settings() {
       updatedAt: data.updatedAt || null,
       updatedBy: data.updatedBy || null,
     });
-  };
+  }, []);
 
   const fetchSettings = useCallback(async () => {
     try {
@@ -76,11 +76,33 @@ export default function Settings() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyResponse]);
 
   useEffect(() => {
-    fetchSettings();
-  }, [fetchSettings]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { data } = await api.get("/settings");
+        if (!cancelled) {
+          setError("");
+          applyResponse(data.data);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message || "Unable to load system settings"
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [applyResponse]);
 
   const updateSection = (section, field, value) => {
     setForm((prev) => ({

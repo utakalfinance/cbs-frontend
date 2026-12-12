@@ -24,9 +24,10 @@ import {
 } from "lucide-react";
 import api from "../lib/api";
 import DashboardLayout from "../components/layout/DashboardLayout";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
 import { NAV_GROUPS, navigation } from "../config/navigation";
+import { formatINR } from "../utils/formatters";
 
 const ICONS = {
   users: Users,
@@ -80,13 +81,6 @@ const QUICK_ACTIONS = [
   //   icon: Send,
   // },
 ];
-
-const formatINR = (rupees = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 2,
-  }).format(Number(rupees) || 0);
 
 export default function Dashboard() {
   const { user, logout } = useAuth();

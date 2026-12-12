@@ -66,8 +66,34 @@ export default function BeneficiaryManager() {
   );
 
   useEffect(() => {
-    void fetchBeneficiaries(filters);
-  }, [fetchBeneficiaries, filters]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const params = { limit: 50 };
+        for (const [k, v] of Object.entries(filters)) {
+          if (v) params[k] = v;
+        }
+        const benRes = await api.get("/beneficiaries", { params });
+        if (!cancelled) {
+          setError("");
+          setBeneficiaries(benRes.data.data || []);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message || "Unable to load beneficiaries"
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
 
   // Search active customers when Add form is open
   useEffect(() => {

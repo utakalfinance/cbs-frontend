@@ -91,8 +91,50 @@ export default function AuditLogs() {
   );
 
   useEffect(() => {
-    fetchLogs(1);
-  }, [fetchLogs]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { data } = await api.get("/audit", {
+          params: {
+            page: 1,
+            limit: 15,
+            ...(filters.search ? { search: filters.search } : {}),
+            ...(filters.module ? { module: filters.module } : {}),
+            ...(filters.outcome ? { outcome: filters.outcome } : {}),
+            ...(filters.actorRole ? { actorRole: filters.actorRole } : {}),
+            ...(filters.fromDate ? { fromDate: filters.fromDate } : {}),
+            ...(filters.toDate ? { toDate: filters.toDate } : {}),
+          },
+        });
+        if (!cancelled) {
+          setError("");
+          setLogs(data.data?.logs || []);
+          setSummary(
+            data.data?.summary || {
+              total: 0,
+              success: 0,
+              failure: 0,
+              denied: 0,
+            }
+          );
+          setPagination(
+            data.data?.pagination || { page: 1, pages: 1, total: 0 }
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load audit logs");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filters]);
 
   const handleExportCsv = async () => {
     try {

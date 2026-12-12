@@ -12,15 +12,10 @@ import {
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
 import JournalForm from "../components/gl/JournalForm";
-
-const formatINR = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleDateString("en-IN") : "-";
+import {
+  formatINR,
+  formatNumericDate as formatDate,
+} from "../utils/formatters";
 
 export default function GeneralLedger() {
   const { can } = usePermission();
@@ -106,10 +101,49 @@ export default function GeneralLedger() {
   }, []);
 
   useEffect(() => {
-    if (tab === "coa") fetchCOA();
-    else if (tab === "journals") fetchJournals(1);
-    else fetchTrialBalance();
-  }, [tab, fetchCOA, fetchJournals, fetchTrialBalance]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        if (tab === "coa") {
+          const { data } = await api.get("/gl/accounts", {
+            params: { category: categoryFilter, search },
+          });
+          if (!cancelled) {
+            setError("");
+            setAccounts(data.data || []);
+          }
+        } else if (tab === "journals") {
+          const { data } = await api.get("/gl/journals", {
+            params: { page: 1, limit: 10, search },
+          });
+          if (!cancelled) {
+            setError("");
+            setJournals(data.data || []);
+            setJournalPagination(
+              data.pagination || { page: 1, totalPages: 1, total: 0 }
+            );
+          }
+        } else {
+          const { data } = await api.get("/gl/trial-balance");
+          if (!cancelled) {
+            setError("");
+            setTrialBalance(data.data || null);
+          }
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load ledger data");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, categoryFilter, search]);
 
   const handleSeedCOA = async () => {
     try {

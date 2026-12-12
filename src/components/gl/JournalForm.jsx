@@ -1,12 +1,7 @@
 import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import api from "../../lib/api";
-
-const formatINR = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
+import { formatINR } from "../../utils/formatters";
 
 const createEmptyLine = (entryType = "debit") => ({
   glAccount: "",
@@ -26,7 +21,7 @@ export default function JournalForm({ glAccounts, onSuccess, onCancel }) {
   );
 
   const [narration, setNarration] = useState("");
-  const [entryDate, setEntryDate] = useState(
+  const [entryDate, setEntryDate] = useState(() =>
     new Date().toISOString().slice(0, 10)
   );
   const [lines, setLines] = useState([

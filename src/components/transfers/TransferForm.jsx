@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Search, Wallet } from "lucide-react";
 import api from "../../lib/api";
 import { amountToIndianWords } from "../../utils/numberToWords";
+import { formatINR as formatBalance } from "../../utils/formatters";
 
 const initialForm = {
   fromAccountId: "",
@@ -24,12 +25,6 @@ const RAIL_RULES = {
   imps: { label: "IMPS", hint: "Instant outward rail: maximum ₹5,00,000.00 per transfer." },
   upi: { label: "UPI", hint: "Instant VPA outward rail: maximum ₹1,00,000.00 per transfer." },
 };
-
-const formatBalance = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
 
 const createIdempotencyKey = () =>
   typeof crypto !== "undefined" && crypto.randomUUID

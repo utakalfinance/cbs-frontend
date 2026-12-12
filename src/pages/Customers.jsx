@@ -18,7 +18,7 @@ import CustomerDetails from "../components/customers/CustomerDetails";
 import CustomerModal from "../components/customers/CustomerModal";
 
 import usePermission from "../hooks/usePermission";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 
 export default function Customers() {
   const { user } = useAuth();
@@ -99,8 +99,40 @@ export default function Customers() {
   }, [page, search, status, kycStatus, riskCategory, homeBranch]);
 
   useEffect(() => {
-    fetchCustomers();
-  }, [fetchCustomers]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const response = await api.get("/customers", {
+          params: {
+            page,
+            limit: 10,
+            search: search || undefined,
+            status: status || undefined,
+            kycStatus: kycStatus || undefined,
+            riskCategory: riskCategory || undefined,
+            homeBranch: homeBranch || undefined,
+          },
+        });
+        if (!cancelled) {
+          setError("");
+          setCustomers(response.data.data);
+          setSummary(response.data.summary || {});
+          setPagination(response.data.pagination);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load customers.");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [page, search, status, kycStatus, riskCategory, homeBranch]);
 
   const handleCreate = async (form) => {
     setSaving(true);
@@ -513,6 +545,7 @@ export default function Customers() {
             />
           ) : (
             <CustomerForm
+              key={modal === "edit" ? selectedCustomer?._id || "edit" : "create"}
               customer={modal === "edit" ? selectedCustomer : null}
               branches={branches}
               canPickBranch={canViewAllBranches}

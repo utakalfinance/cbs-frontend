@@ -1,15 +1,13 @@
-
 import { useCallback } from "react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "./useAuth";
 import { hasPermission } from "../config/permissions";
 
 const usePermission = () => {
   const { user } = useAuth();
-  const role = user?.role;
 
   const can = useCallback(
-    (permission) => (role ? hasPermission(role, permission) : false),
-    [role]
+    (permission) => hasPermission(user, permission),
+    [user]
   );
 
   return { can };

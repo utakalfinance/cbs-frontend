@@ -7,19 +7,14 @@ import {
   RotateCcw,
   XCircle,
 } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
+import { useAuth } from "../../hooks/useAuth";
 import usePermission from "../../hooks/usePermission";
 import api from "../../lib/api";
 import { amountToIndianWords } from "../../utils/numberToWords";
-
-const formatAmount = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const formatDate = (value) =>
-  value ? new Date(value).toLocaleString("en-IN") : "-";
+import {
+  formatDateTime as formatDate,
+  formatINR as formatAmount,
+} from "../../utils/formatters";
 
 export default function DepositDetails({ deposit, onUpdated, onClose }) {
   const { user } = useAuth();

@@ -1,20 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Eye, Plus, RefreshCw, RotateCcw, Search, X } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../hooks/useAuth";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
 import TransferForm from "../components/transfers/TransferForm";
 import TransferDetails from "../components/transfers/TransferDetails";
 import BeneficiaryManager from "../components/transfers/BeneficiaryManager";
-
-const statusStyles = {
-  pending: "bg-yellow-100 text-yellow-800",
-  approved: "bg-green-100 text-green-800",
-  rejected: "bg-red-100 text-red-800",
-  cancelled: "bg-slate-100 text-slate-700",
-  failed: "bg-rose-100 text-rose-800",
-  reversed: "bg-gray-200 text-gray-700",
-};
+import {
+  formatDateTime as formatDate,
+  formatINR as formatAmount,
+} from "../utils/formatters";
+import { TRANSACTION_STATUS_STYLES as statusStyles } from "../utils/statusStyles";
 
 const settlementLabels = {
   queued: { label: "Queued in Clearing", cls: "text-amber-700" },
@@ -31,23 +27,6 @@ const INITIAL_FILTERS = {
   fromDate: "",
   toDate: "",
 };
-
-const formatAmount = (amount = 0) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-  }).format(amount);
-
-const formatDate = (value) =>
-  value
-    ? new Date(value).toLocaleString("en-IN", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-      })
-    : "-";
 
 export default function Transfers() {
   const { user } = useAuth();
@@ -112,10 +91,43 @@ export default function Transfers() {
   );
 
   useEffect(() => {
-    if (tab === "transfers") {
-      void fetchTransfers(1, filters);
-    }
-  }, [fetchTransfers, filters, tab]);
+    if (tab !== "transfers") return;
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const params = { page: 1, limit: 12 };
+        for (const [k, v] of Object.entries(filters)) {
+          if (v) params[k] = v;
+        }
+        const response = await api.get("/transfers", { params });
+        if (!cancelled) {
+          setError("");
+          setTransfers(response.data.data || []);
+          if (response.data.summary) {
+            setSummary(response.data.summary);
+          }
+          setPagination(
+            response.data.pagination || {
+              page: 1,
+              totalPages: 1,
+              total: 0,
+            }
+          );
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(err.response?.data?.message || "Unable to load transfers");
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filters, tab]);
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;

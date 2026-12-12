@@ -40,8 +40,30 @@ export default function TermDepositSchemeManager() {
   }, []);
 
   useEffect(() => {
-    fetchSchemes();
-  }, [fetchSchemes]);
+    let cancelled = false;
+
+    (async () => {
+      try {
+        const { data } = await api.get("/term-deposits/products");
+        if (!cancelled) {
+          setError("");
+          setSchemes(data.data || []);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err.response?.data?.message || "Unable to load FD/RD schemes"
+          );
+        }
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const handleSeed = async () => {
     try {
