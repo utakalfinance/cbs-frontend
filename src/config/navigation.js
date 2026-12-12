@@ -65,6 +65,14 @@ export const navigation = [
     group: "Teller & Payments",
     icon: "withdrawals",
   },
+  {
+    title: "Daily Collections",
+    description: "Associate field collections for Savings, RD, and Loan EMIs.",
+    path: "/dashboard/daily-collections",
+    permission: "daily_collections.view",
+    group: "Teller & Payments",
+    icon: "daily_collections",
+  },
   // {
   //   title: "Fund Transfers",
   //   description: "Manage beneficiaries, internal transfers, and payment rails.",

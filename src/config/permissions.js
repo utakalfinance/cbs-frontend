@@ -57,6 +57,11 @@ export const ROLE_PERMISSIONS = {
     "branches.update",
     "reports.view",
     "reports.export",
+    "daily_collections.view",
+    "daily_collections.submit",
+    "daily_collections.approve",
+    "commissions.view",
+    "commissions.pay",
     "audit.view",
   ],
 
@@ -78,6 +83,10 @@ export const ROLE_PERMISSIONS = {
     "loans.view",
     "loans.apply",
     "loans.repay",
+    "daily_collections.view",
+    "daily_collections.submit",
+    "daily_collections.approve",
+    "commissions.view",
   ],
 
   employee: [
@@ -96,6 +105,8 @@ export const ROLE_PERMISSIONS = {
     "term_deposits.view",
     "loans.view",
     "loans.apply",
+    "daily_collections.view",
+    "daily_collections.submit",
     "reports.view",
   ],
 
@@ -119,7 +130,18 @@ export const ROLE_PERMISSIONS = {
     "branches.view",
     "reports.view",
     "reports.export",
+    "daily_collections.view",
+    "commissions.view",
     "audit.view",
+  ],
+
+  associate: [
+    "portal.view",
+    "portal.transfer",
+    "portal.beneficiaries",
+    "daily_collections.view",
+    "daily_collections.submit",
+    "commissions.view",
   ],
 
   customer: [

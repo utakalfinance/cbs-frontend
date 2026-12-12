@@ -7,6 +7,7 @@ import {
   ClipboardCheck,
   Banknote,
   ArrowUpFromLine,
+  ClipboardList,
   Send,
   BookOpen,
   PiggyBank,
@@ -34,6 +35,7 @@ const ICONS = {
   approvals: ClipboardCheck,
   deposits: Banknote,
   withdrawals: ArrowUpFromLine,
+  daily_collections: ClipboardList,
   transfers: Send,
   term_deposits: PiggyBank,
   loans: HandCoins,
@@ -64,6 +66,12 @@ const QUICK_ACTIONS = [
     path: "/dashboard/withdrawals",
     permission: "withdrawals.create",
     icon: ArrowUpFromLine,
+  },
+  {
+    label: "Daily Collection",
+    path: "/dashboard/daily-collections",
+    permission: "daily_collections.submit",
+    icon: ClipboardList,
   },
   // {
   //   label: "Fund Transfer",

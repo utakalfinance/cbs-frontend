@@ -4,6 +4,7 @@ import {
   CalendarClock,
   Check,
   ChevronRight,
+  ClipboardList,
   Copy,
   CreditCard,
   Download,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import api from "../../lib/api";
 import { useAuth } from "../../context/AuthContext";
+import DailyCollections from "../DailyCollections";
 
 const formatINR = (rupees = 0) =>
   new Intl.NumberFormat("en-IN", {
@@ -125,7 +127,7 @@ function CopyButton({ value }) {
   );
 }
 
-const TABS = [
+const BASE_TABS = [
   { id: "overview", label: "Account Summary", icon: Home },
   { id: "accounts", label: "Passbook & Statements", icon: CreditCard },
   // Transfers & Beneficiaries disabled while transfer module is commented out
@@ -135,6 +137,15 @@ const TABS = [
 
 export default function CustomerPortal() {
   const { user, setUser, logout } = useAuth();
+  const isAssociate = Boolean(user?.isAssociate || user?.role === "associate");
+  const TABS = useMemo(() => {
+    if (!isAssociate) return BASE_TABS;
+    return [
+      ...BASE_TABS.slice(0, 3),
+      { id: "collections", label: "Daily Collections", icon: ClipboardList },
+      BASE_TABS[3],
+    ];
+  }, [isAssociate]);
 
   const [pwdForm, setPwdForm] = useState({
     currentPassword: "",
@@ -549,6 +560,11 @@ export default function CustomerPortal() {
                 <p className="mt-0.5 font-mono text-[11px] text-slate-500">
                   CIF {overview.customer.customerCode}
                 </p>
+              )}
+              {isAssociate && (
+                <span className="mt-1.5 inline-block rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-900">
+                  Associate Member{user?.associateMemberId ? ` • ${user.associateMemberId}` : ""}
+                </span>
               )}
             </div>
 
@@ -2142,6 +2158,10 @@ export default function CustomerPortal() {
                     </form>
                   </div>
                 </div>
+              )}
+
+              {activeTab === "collections" && isAssociate && (
+                <DailyCollections embeddedInPortal />
               )}
             </>
           )}

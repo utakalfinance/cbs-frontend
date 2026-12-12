@@ -20,6 +20,7 @@ import PendingApprovals from "./pages/PendingApprovals";
 import Transactions from "./pages/Transactions";
 import Deposits from "./pages/Deposits";
 import Withdrawals from "./pages/Withdrawals";
+import DailyCollections from "./pages/DailyCollections";
 // import Transfers from "./pages/Transfers";
 // import GeneralLedger from "./pages/GeneralLedger";
 import TermDeposits from "./pages/TermDeposits";
@@ -35,7 +36,9 @@ function CustomerOnlyRoute() {
   const { user, loading } = useAuth();
   if (loading) return <div>Checking portal access...</div>;
   if (!user) return <Navigate to="/login" replace />;
-  if (user.role !== "customer") return <Navigate to="/dashboard" replace />;
+  if (!["customer", "associate"].includes(user.role)) {
+    return <Navigate to="/dashboard" replace />;
+  }
   return <Outlet />;
 }
 
@@ -45,7 +48,7 @@ function HomeRedirect() {
   if (!user) return <Navigate to="/login" replace />;
   return (
     <Navigate
-      to={user.role === "customer" ? "/portal" : "/dashboard"}
+      to={["customer", "associate"].includes(user.role) ? "/portal" : "/dashboard"}
       replace
     />
   );
@@ -88,6 +91,10 @@ function App() {
 
                 <Route element={<PermissionRoute permission="withdrawals.view" />}>
                   <Route path="withdrawals" element={<Withdrawals />} />
+                </Route>
+
+                <Route element={<PermissionRoute permission="daily_collections.view" />}>
+                  <Route path="daily-collections" element={<DailyCollections />} />
                 </Route>
 
                 {/* <Route element={<PermissionRoute permission="transfers.view" />}>

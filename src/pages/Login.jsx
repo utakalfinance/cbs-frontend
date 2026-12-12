@@ -39,8 +39,9 @@ const Login = () => {
 
     try {
       const data = await login(form);
-      const target =
-        data?.user?.role === "customer" ? "/portal" : "/dashboard";
+      const target = ["customer", "associate"].includes(data?.user?.role)
+        ? "/portal"
+        : "/dashboard";
       navigate(target, { replace: true });
     } catch (err) {
       setError(
