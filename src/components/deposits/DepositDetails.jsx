@@ -10,6 +10,7 @@ import {
 import { useAuth } from "../../hooks/useAuth";
 import usePermission from "../../hooks/usePermission";
 import api from "../../lib/api";
+import BrandMark from "../common/BrandMark";
 import { amountToIndianWords } from "../../utils/numberToWords";
 import {
   formatDateTime as formatDate,
@@ -293,14 +294,17 @@ export default function DepositDetails({ deposit, onUpdated, onClose }) {
         className="rounded-xl border border-gray-200 bg-gray-50 p-4"
       >
         <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">
-              Utkal Bank — Deposit Counterfoil / Receipt
-            </p>
-            <p className="text-sm font-mono text-gray-700">
-              {deposit.depositReference}
-              {resolvedBranch?.ifscCode ? ` • IFSC ${resolvedBranch.ifscCode}` : ""}
-            </p>
+          <div className="flex items-center gap-3">
+            <BrandMark className="h-10 w-10 rounded-lg" />
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">
+                Utkal Bank — Deposit Counterfoil / Receipt
+              </p>
+              <p className="text-sm font-mono text-gray-700">
+                {deposit.depositReference}
+                {resolvedBranch?.ifscCode ? ` • IFSC ${resolvedBranch.ifscCode}` : ""}
+              </p>
+            </div>
           </div>
 
           {deposit.receiptNumber && (

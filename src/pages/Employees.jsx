@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Edit3, Eye, Plus, RefreshCw, Search, X } from "lucide-react";
+import { Edit3, Eye, Plus, RefreshCw, Search } from "lucide-react";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
 import EmployeeForm from "../components/employees/EmployeeForm";
 import EmployeeDetails from "../components/employees/EmployeeDetails";
-import { EMPLOYEE_STATUS_STYLES as statusStyles } from "../utils/statusStyles";
+import PageHeader from "../components/common/PageHeader";
+import Pagination from "../components/common/Pagination";
+import SideDrawer from "../components/common/SideDrawer";
+import StatusBadge from "../components/common/StatusBadge";
 
 export default function Employees() {
   const { can } = usePermission();
@@ -109,68 +112,66 @@ export default function Employees() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Employee & Staff Management
-          </h1>
-          <p className="text-sm text-gray-500">
-            Manage bank staff profiles, branch assignments, roles, and login access.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => fetchEmployees(pagination.page)}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50"
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-
-          {canCreate && (
+    <div className="space-y-4">
+      <PageHeader
+        title="Employee & Staff Management"
+        subtitle="Manage bank staff profiles, branch assignments, roles, and login access."
+        actions={
+          <>
             <button
-              onClick={() => setFormModal("create")}
-              className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+              type="button"
+              onClick={() => fetchEmployees(pagination.page)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              <Plus size={16} />
-              Register Employee
+              <RefreshCw size={14} />
+              Refresh
             </button>
-          )}
-        </div>
-      </div>
+
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setFormModal("create")}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+              >
+                <Plus size={15} />
+                Register Employee
+              </button>
+            )}
+          </>
+        }
+      />
 
       {error && (
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 rounded-xl border bg-white p-4">
-        <div className="relative">
-          <Search
-            size={16}
-            className="absolute left-3 top-3 text-gray-400"
-          />
-          <input
-            type="text"
-            value={filters.search}
-            onChange={(e) =>
-              setFilters((p) => ({ ...p, search: e.target.value }))
-            }
-            placeholder="Search name, ID, email, phone..."
-            className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm"
-          />
-        </div>
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 border-b border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="relative">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={filters.search}
+              onChange={(e) =>
+                setFilters((p) => ({ ...p, search: e.target.value }))
+              }
+              placeholder="Search name, ID, email, phone..."
+              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-xs outline-none focus:border-blue-900"
+            />
+          </div>
 
-        <select
-          value={filters.department}
-          onChange={(e) =>
-            setFilters((p) => ({ ...p, department: e.target.value }))
-          }
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-        >
+          <select
+            value={filters.department}
+            onChange={(e) =>
+              setFilters((p) => ({ ...p, department: e.target.value }))
+            }
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-900"
+          >
           <option value="">All Departments</option>
           <option value="operations">Operations</option>
           <option value="cash_teller">Cash & Teller</option>
@@ -185,7 +186,7 @@ export default function Employees() {
           onChange={(e) =>
             setFilters((p) => ({ ...p, employmentStatus: e.target.value }))
           }
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
+          className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-900"
         >
           <option value="">All Statuses</option>
           <option value="active">Active</option>
@@ -193,75 +194,73 @@ export default function Employees() {
           <option value="suspended">Suspended</option>
           <option value="inactive">Inactive</option>
         </select>
-      </div>
+        </div>
 
-      <div className="overflow-x-auto rounded-xl border bg-white">
         {loading ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             Loading employees...
           </div>
         ) : employees.length === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             No employee records found.
           </div>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-600">
+          <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">Employee ID</th>
-                <th className="px-4 py-3">Name</th>
-                <th className="px-4 py-3">Designation / Dept</th>
-                <th className="px-4 py-3">Role</th>
-                <th className="px-4 py-3">Branch</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Actions</th>
+                <th className="px-4 py-2.5">Employee ID</th>
+                <th className="px-4 py-2.5">Name</th>
+                <th className="px-4 py-2.5">Designation / Dept</th>
+                <th className="px-4 py-2.5">Role</th>
+                <th className="px-4 py-2.5">Branch</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {employees.map((emp) => (
-                <tr key={emp._id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-mono text-xs font-semibold">
+                <tr key={emp._id} className="hover:bg-slate-50/80 transition-colors">
+                  <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-900">
                     {emp.employeeId}
                   </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium">{emp.fullName}</p>
-                    <p className="text-xs text-gray-500">{emp.email}</p>
+                  <td className="px-4 py-2.5">
+                    <p className="font-medium text-slate-900">{emp.fullName}</p>
+                    <p className="text-[11px] text-slate-500">{emp.email}</p>
                   </td>
-                  <td className="px-4 py-3">
-                    <p>{emp.designation}</p>
-                    <p className="text-xs capitalize text-gray-500">
+                  <td className="px-4 py-2.5">
+                    <p className="text-slate-800">{emp.designation}</p>
+                    <p className="text-[11px] capitalize text-slate-500">
                       {emp.department?.replaceAll("_", " ")}
                     </p>
                   </td>
-                  <td className="px-4 py-3 capitalize">
+                  <td className="px-4 py-2.5 capitalize text-slate-700">
                     {emp.role?.replaceAll("_", " ")}
                   </td>
-                  <td className="px-4 py-3">{emp.branchCode}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs capitalize ${
-                        statusStyles[emp.employmentStatus] || ""
-                      }`}
-                    >
-                      {emp.employmentStatus?.replaceAll("_", " ")}
-                    </span>
+                  <td className="px-4 py-2.5 font-mono text-xs text-slate-700">
+                    {emp.branchCode}
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-1">
+                  <td className="px-4 py-2.5">
+                    <StatusBadge status={emp.employmentStatus} />
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
+                    <div className="inline-flex items-center gap-1">
                       <button
+                        type="button"
                         onClick={() => setSelectedEmployee(emp)}
-                        className="rounded-lg p-1.5 text-blue-700 hover:bg-blue-50"
+                        className="rounded-md border border-slate-200 bg-white p-1.5 text-blue-900 hover:bg-blue-50"
                         title="View details"
                       >
-                        <Eye size={16} />
+                        <Eye size={14} />
                       </button>
                       {canUpdate && (
                         <button
+                          type="button"
                           onClick={() => setFormModal(emp)}
-                          className="rounded-lg p-1.5 text-gray-700 hover:bg-gray-100"
+                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
                           title="Edit employee"
                         >
-                          <Edit3 size={16} />
+                          <Edit3 size={14} />
                         </button>
                       )}
                     </div>
@@ -270,82 +269,56 @@ export default function Employees() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
+
+        <Pagination
+          embedded
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          label="employees"
+          disabled={loading}
+          onPageChange={fetchEmployees}
+        />
       </div>
 
-      {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-gray-600">
-          <span>
-            Page {pagination.page} of {pagination.totalPages}
-          </span>
-          <div className="flex gap-2">
-            <button
-              disabled={pagination.page <= 1}
-              onClick={() => fetchEmployees(pagination.page - 1)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => fetchEmployees(pagination.page + 1)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
-
       {formModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between border-b pb-3">
-              <h2 className="text-lg font-semibold">
-                {formModal === "create"
-                  ? "Register New Employee"
-                  : "Edit Employee"}
-              </h2>
-              <button
-                onClick={() => setFormModal(null)}
-                className="rounded-lg p-1 hover:bg-gray-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <EmployeeForm
-              key={formModal === "create" ? "create" : formModal?._id || "edit"}
-              employee={formModal === "create" ? null : formModal}
-              loading={saving}
-              onCancel={() => setFormModal(null)}
-              onSubmit={handleSave}
-            />
-          </div>
-        </div>
+        <SideDrawer
+          variant="center"
+          maxWidth="max-w-2xl"
+          title={
+            formModal === "create" ? "Register New Employee" : "Edit Employee"
+          }
+          onClose={() => setFormModal(null)}
+        >
+          <EmployeeForm
+            key={formModal === "create" ? "create" : formModal?._id || "edit"}
+            employee={formModal === "create" ? null : formModal}
+            loading={saving}
+            onCancel={() => setFormModal(null)}
+            onSubmit={handleSave}
+          />
+        </SideDrawer>
       )}
 
       {selectedEmployee && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl">
-            <div className="mb-4 flex items-center justify-between border-b pb-3">
-              <h2 className="text-lg font-semibold">Employee Profile</h2>
-              <button
-                onClick={() => setSelectedEmployee(null)}
-                className="rounded-lg p-1 hover:bg-gray-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <EmployeeDetails
-              employee={selectedEmployee}
-              onUpdated={(updated) => {
-                setSelectedEmployee(updated);
-                fetchEmployees(pagination.page);
-              }}
-              onClose={() => setSelectedEmployee(null)}
-            />
-          </div>
-        </div>
+        <SideDrawer
+          variant="center"
+          maxWidth="max-w-2xl"
+          title="Employee Profile"
+          subtitle={selectedEmployee.employeeId}
+          onClose={() => setSelectedEmployee(null)}
+        >
+          <EmployeeDetails
+            employee={selectedEmployee}
+            onUpdated={(updated) => {
+              setSelectedEmployee(updated);
+              fetchEmployees(pagination.page);
+            }}
+            onClose={() => setSelectedEmployee(null)}
+          />
+        </SideDrawer>
       )}
     </div>
   );

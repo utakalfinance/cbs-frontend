@@ -5,10 +5,13 @@ import {
   RefreshCw,
   RotateCcw,
   Search,
-  X,
 } from "lucide-react";
 
 import api from "../lib/api";
+import PageHeader from "../components/common/PageHeader";
+import Pagination from "../components/common/Pagination";
+import SideDrawer from "../components/common/SideDrawer";
+import StatusBadge from "../components/common/StatusBadge";
 import {
   formatDateTime,
   formatINR as formatAmount,
@@ -239,80 +242,82 @@ const Transactions = () => {
   const hasActiveFilters = Object.values(filters).some(Boolean);
 
   return (
-    <div className="space-y-5">
-      {/* Header: Audit & Inquiry only (no teller origination buttons) */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Master Transaction Journal
-          </h1>
-          <p className="mt-1 text-sm text-gray-500">
-            Immutable Core Banking audit log across Teller, Clearing, Loans, and Term Deposits.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Master Transaction Journal"
+        subtitle="Immutable Core Banking audit log across Teller, Clearing, Loans, and Term Deposits."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={exporting || loading}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            >
+              <Download size={14} />
+              {exporting ? "Exporting..." : "Export CSV"}
+            </button>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={exporting || loading}
-            className="flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
-          >
-            <Download size={16} />
-            {exporting ? "Exporting..." : "Export CSV"}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => loadTransactions(pagination.page || 1, filters)}
-            disabled={loading}
-            className="flex items-center gap-1.5 rounded-lg bg-blue-900 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
-          >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-            Refresh
-          </button>
-        </div>
-      </div>
+            <button
+              type="button"
+              onClick={() => loadTransactions(pagination.page || 1, filters)}
+              disabled={loading}
+              className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+            >
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+              Refresh
+            </button>
+          </>
+        }
+      />
 
       {/* Compact Ledger Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <p className="text-xs font-medium text-gray-500">Matched Entries</p>
-          <p className="mt-1 text-xl font-bold text-gray-900 tabular-nums">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Matched Entries
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-slate-900 tabular-nums">
             {summary.totalCount}
           </p>
-          <p className="mt-1 text-[11px] text-gray-500">
+          <p className="mt-0.5 text-xs text-slate-500">
             {summary.pendingClearingCount} clearing • {summary.reversedCount} reversed
           </p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <p className="text-xs font-medium text-gray-500">Credits / Inflows</p>
-          <p className="mt-1 text-xl font-bold text-emerald-700 tabular-nums">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Credits / Inflows
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-emerald-700 tabular-nums">
             {formatAmount(summary.totalCreditAmount)}
           </p>
-          <p className="mt-1 text-[11px] text-gray-500">Posted deposit credits</p>
+          <p className="mt-0.5 text-xs text-slate-500">Posted deposit credits</p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <p className="text-xs font-medium text-gray-500">Debits / Outflows</p>
-          <p className="mt-1 text-xl font-bold text-rose-700 tabular-nums">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Debits / Outflows
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-red-700 tabular-nums">
             {formatAmount(summary.totalDebitAmount)}
           </p>
-          <p className="mt-1 text-[11px] text-gray-500">Withdrawals & outward rails</p>
+          <p className="mt-0.5 text-xs text-slate-500">Withdrawals &amp; outward rails</p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <p className="text-xs font-medium text-gray-500">Internal Transfers</p>
-          <p className="mt-1 text-xl font-bold text-blue-900 tabular-nums">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Internal Transfers
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-blue-900 tabular-nums">
             {formatAmount(summary.totalTransferAmount)}
           </p>
-          <p className="mt-1 text-[11px] text-gray-500">Book-to-book settlements</p>
+          <p className="mt-0.5 text-xs text-slate-500">Book-to-book settlements</p>
         </div>
       </div>
 
       {/* Filters */}
-      <div className="rounded-xl border border-gray-200 bg-white p-4 space-y-3">
+      <div className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-3">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex min-w-[240px] flex-1 items-center gap-2 rounded-lg border border-gray-300 px-3">
             <Search size={16} className="text-gray-400 shrink-0" />
@@ -412,19 +417,20 @@ const Transactions = () => {
       )}
 
       {/* Transactions table */}
-      <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-        <table className="w-full min-w-[1050px] text-left text-sm">
-          <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-600">
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[1000px] text-left text-[13px]">
+          <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="px-4 py-3">Reference & Narration</th>
-              <th className="px-4 py-3">Category & Channel</th>
-              <th className="px-4 py-3">Source (DR)</th>
-              <th className="px-4 py-3">Destination (CR)</th>
-              <th className="px-4 py-3 text-right">Amount</th>
-              <th className="px-4 py-3">Ledger Status</th>
-              <th className="px-4 py-3">Posting / Value Date</th>
-              <th className="px-4 py-3">Branch</th>
-              <th className="px-4 py-3 text-center">Audit</th>
+              <th className="px-4 py-2.5">Reference &amp; Narration</th>
+              <th className="px-4 py-2.5">Category &amp; Channel</th>
+              <th className="px-4 py-2.5">Source (DR)</th>
+              <th className="px-4 py-2.5">Destination (CR)</th>
+              <th className="px-4 py-2.5 text-right">Amount</th>
+              <th className="px-4 py-2.5">Ledger Status</th>
+              <th className="px-4 py-2.5">Posting / Value Date</th>
+              <th className="px-4 py-2.5">Branch</th>
+              <th className="px-4 py-2.5 text-right">Audit</th>
             </tr>
           </thead>
 
@@ -534,12 +540,11 @@ const Transactions = () => {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${statusMeta.cls}`}
-                      >
-                        {statusMeta.label}
-                      </span>
+                    <td className="px-4 py-2.5">
+                      <StatusBadge
+                        status={tx.displayStatus || tx.status}
+                        label={statusMeta.label}
+                      />
                     </td>
 
                     <td className="px-4 py-3 text-xs text-gray-700 whitespace-nowrap">
@@ -577,57 +582,29 @@ const Transactions = () => {
             )}
           </tbody>
         </table>
-      </div>
-
-      {/* Pagination */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-gray-500">
-          Showing page {pagination.page || 1} of {pagination.totalPages || 1} ({pagination.total || 0} total records)
-        </p>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            disabled={loading || pagination.page <= 1}
-            onClick={() => loadTransactions(pagination.page - 1, filters)}
-            className="rounded-lg border bg-white px-3.5 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-40"
-          >
-            Previous
-          </button>
-
-          <button
-            type="button"
-            disabled={loading || pagination.page >= pagination.totalPages}
-            onClick={() => loadTransactions(pagination.page + 1, filters)}
-            className="rounded-lg border bg-white px-3.5 py-1.5 text-sm hover:bg-gray-50 disabled:opacity-40"
-          >
-            Next
-          </button>
         </div>
+
+        <Pagination
+          embedded
+          page={pagination.page || 1}
+          totalPages={pagination.totalPages || 1}
+          total={pagination.total || 0}
+          label="entries"
+          disabled={loading}
+          onPageChange={(next) => loadTransactions(next, filters)}
+        />
       </div>
 
       {/* Transaction + GL Journal Audit Modal */}
       {selectedTransaction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-xl bg-white p-6 space-y-5 shadow-xl">
-            <div className="flex items-center justify-between border-b pb-3">
-              <div>
-                <h2 className="text-lg font-bold text-gray-900">
-                  Transaction & GL Audit Voucher
-                </h2>
-                <p className="font-mono text-xs text-gray-500">
-                  {selectedTransaction.referenceNumber}
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setSelectedTransaction(null)}
-                className="rounded-lg p-1.5 hover:bg-gray-100"
-              >
-                <X size={20} />
-              </button>
-            </div>
+        <SideDrawer
+          variant="center"
+          maxWidth="max-w-2xl"
+          title="Transaction & GL Audit Voucher"
+          subtitle={selectedTransaction.referenceNumber}
+          onClose={() => setSelectedTransaction(null)}
+        >
+          <div className="space-y-4">
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
               <Detail
@@ -809,7 +786,7 @@ const Transactions = () => {
               </div>
             )}
           </div>
-        </div>
+        </SideDrawer>
       )}
     </div>
   );

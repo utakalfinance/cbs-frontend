@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
-import { Edit3, Eye, Plus, RefreshCw, Search, X } from "lucide-react";
+import { Edit3, Eye, Plus, RefreshCw, Search } from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
 import BranchForm from "../components/branches/BranchForm";
 import BranchDetails from "../components/branches/BranchDetails";
-import { BRANCH_STATUS_STYLES as statusStyles } from "../utils/statusStyles";
+import PageHeader from "../components/common/PageHeader";
+import Pagination from "../components/common/Pagination";
+import SideDrawer from "../components/common/SideDrawer";
+import StatusBadge from "../components/common/StatusBadge";
 
 export default function Branches() {
   const { user } = useAuth();
@@ -116,167 +119,160 @@ export default function Branches() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Branch Management
-          </h1>
-          <p className="text-sm text-gray-500">
-            Configure bank branches, IFSC/MICR codes, cash limits, and branch heads.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => fetchBranches(pagination.page)}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50"
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-
-          {canCreate && (
+    <div className="space-y-4">
+      <PageHeader
+        title="Branch Management"
+        subtitle="Configure bank branches, IFSC/MICR codes, cash limits, and branch heads."
+        actions={
+          <>
             <button
-              onClick={() => setFormModal("create")}
-              className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+              type="button"
+              onClick={() => fetchBranches(pagination.page)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              <Plus size={16} />
-              Add Branch
+              <RefreshCw size={14} />
+              Refresh
             </button>
-          )}
-        </div>
-      </div>
+
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setFormModal("create")}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+              >
+                <Plus size={15} />
+                Add Branch
+              </button>
+            )}
+          </>
+        }
+      />
 
       {error && (
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3 rounded-xl border bg-white p-4">
-        <div className="relative md:col-span-2">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            value={filters.search}
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3 border-b border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="relative md:col-span-2">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              value={filters.search}
+              onChange={(e) =>
+                setFilters((prev) => ({ ...prev, search: e.target.value }))
+              }
+              placeholder="Search by branch code, name, IFSC, or city..."
+              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-xs outline-none focus:border-blue-900"
+            />
+          </div>
+
+          <select
+            value={filters.branchType}
             onChange={(e) =>
-              setFilters((prev) => ({ ...prev, search: e.target.value }))
+              setFilters((prev) => ({ ...prev, branchType: e.target.value }))
             }
-            placeholder="Search by branch code, name, IFSC, or city..."
-            className="w-full rounded-lg border pl-9 pr-3 py-2 text-sm"
-          />
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-900"
+          >
+            <option value="">All Branch Types</option>
+            <option value="head_office">Head Office</option>
+            <option value="regional">Regional Office</option>
+            <option value="urban">Urban</option>
+            <option value="semi_urban">Semi-Urban</option>
+            <option value="rural">Rural</option>
+          </select>
+
+          <select
+            value={filters.status}
+            onChange={(e) =>
+              setFilters((prev) => ({ ...prev, status: e.target.value }))
+            }
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-900"
+          >
+            <option value="">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="inactive">Inactive</option>
+            <option value="closed">Closed</option>
+          </select>
         </div>
 
-        <select
-          value={filters.branchType}
-          onChange={(e) =>
-            setFilters((prev) => ({ ...prev, branchType: e.target.value }))
-          }
-          className="rounded-lg border px-3 py-2 text-sm"
-        >
-          <option value="">All Branch Types</option>
-          <option value="head_office">Head Office</option>
-          <option value="regional">Regional Office</option>
-          <option value="urban">Urban</option>
-          <option value="semi_urban">Semi-Urban</option>
-          <option value="rural">Rural</option>
-        </select>
-
-        <select
-          value={filters.status}
-          onChange={(e) =>
-            setFilters((prev) => ({ ...prev, status: e.target.value }))
-          }
-          className="rounded-lg border px-3 py-2 text-sm"
-        >
-          <option value="">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="inactive">Inactive</option>
-          <option value="closed">Closed</option>
-        </select>
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border bg-white">
         {loading ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             Loading branches...
           </div>
         ) : branches.length === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             No branches found.
           </div>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-gray-50 text-xs uppercase text-gray-500">
+          <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">Branch Code</th>
-                <th className="px-4 py-3">Branch Name</th>
-                <th className="px-4 py-3">IFSC</th>
-                <th className="px-4 py-3">City / State</th>
-                <th className="px-4 py-3">Type</th>
-                <th className="px-4 py-3">Staff</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Actions</th>
+                <th className="px-4 py-2.5">Branch Code</th>
+                <th className="px-4 py-2.5">Branch Name</th>
+                <th className="px-4 py-2.5">IFSC</th>
+                <th className="px-4 py-2.5">City / State</th>
+                <th className="px-4 py-2.5">Type</th>
+                <th className="px-4 py-2.5 text-right">Staff</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-slate-100">
               {branches.map((branch) => (
-                <tr key={branch._id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-mono font-medium text-blue-900">
+                <tr key={branch._id} className="hover:bg-slate-50/80 transition-colors">
+                  <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-900">
                     {branch.branchCode}
                     {branch.isHeadOffice && (
-                      <span className="ml-2 rounded bg-blue-100 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-blue-800">
+                      <span className="ml-2 rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-[10px] font-sans font-semibold text-blue-900">
                         HO
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-gray-900">
+                  <td className="px-4 py-2.5">
+                    <p className="font-medium text-slate-900">
                       {branch.branchName}
                     </p>
-                    <p className="text-xs text-gray-500">{branch.email}</p>
+                    <p className="text-[11px] text-slate-500">{branch.email}</p>
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs">
+                  <td className="px-4 py-2.5 font-mono text-xs text-slate-700">
                     {branch.ifscCode}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-2.5 text-slate-700">
                     {branch.address?.city}, {branch.address?.state}
                   </td>
-                  <td className="px-4 py-3 capitalize">
+                  <td className="px-4 py-2.5 capitalize text-slate-700">
                     {branch.branchType?.replaceAll("_", " ")}
                   </td>
-                  <td className="px-4 py-3 text-xs text-gray-700">
+                  <td className="px-4 py-2.5 text-right font-mono text-xs text-slate-700 tabular-nums">
                     {branch.activeStaffCount ?? 0} / {branch.staffCount ?? 0}
                   </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                        statusStyles[branch.status] ||
-                        "bg-gray-100 text-gray-700"
-                      }`}
-                    >
-                      {branch.status}
-                    </span>
+                  <td className="px-4 py-2.5">
+                    <StatusBadge status={branch.status} />
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-2.5 text-right">
                     <div className="inline-flex items-center gap-1">
                       <button
+                        type="button"
                         onClick={() => setSelectedBranch(branch)}
-                        className="rounded-lg p-1.5 text-blue-700 hover:bg-blue-50"
+                        className="rounded-md border border-slate-200 bg-white p-1.5 text-blue-900 hover:bg-blue-50"
                         title="View branch details"
                       >
-                        <Eye size={16} />
+                        <Eye size={14} />
                       </button>
                       {canEditBranch(branch) && (
                         <button
+                          type="button"
                           onClick={() => setFormModal(branch)}
-                          className="rounded-lg p-1.5 text-gray-700 hover:bg-gray-100"
+                          className="rounded-md border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-100"
                           title="Edit branch"
                         >
-                          <Edit3 size={16} />
+                          <Edit3 size={14} />
                         </button>
                       )}
                     </div>
@@ -285,81 +281,55 @@ export default function Branches() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
+
+        <Pagination
+          embedded
+          page={pagination.page}
+          pages={pagination.pages}
+          total={pagination.total}
+          label="branches"
+          disabled={loading}
+          onPageChange={fetchBranches}
+        />
       </div>
 
-      {pagination.pages > 1 && (
-        <div className="flex items-center justify-between text-sm text-gray-600">
-          <span>
-            Page {pagination.page} of {pagination.pages}
-          </span>
-          <div className="flex gap-2">
-            <button
-              disabled={pagination.page <= 1}
-              onClick={() => fetchBranches(pagination.page - 1)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              disabled={pagination.page >= pagination.pages}
-              onClick={() => fetchBranches(pagination.page + 1)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
-
       {formModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl my-8">
-            <div className="mb-4 flex items-center justify-between border-b pb-3">
-              <h2 className="text-lg font-semibold">
-                {formModal === "create" ? "Add New Branch" : "Edit Branch"}
-              </h2>
-              <button
-                onClick={() => setFormModal(null)}
-                className="rounded-lg p-1 hover:bg-gray-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <BranchForm
-              key={formModal === "create" ? "create" : formModal?._id || "edit"}
-              branch={formModal === "create" ? null : formModal}
-              loading={saving}
-              onCancel={() => setFormModal(null)}
-              onSubmit={handleSave}
-            />
-          </div>
-        </div>
+        <SideDrawer
+          variant="center"
+          maxWidth="max-w-2xl"
+          title={formModal === "create" ? "Add New Branch" : "Edit Branch"}
+          onClose={() => setFormModal(null)}
+        >
+          <BranchForm
+            key={formModal === "create" ? "create" : formModal?._id || "edit"}
+            branch={formModal === "create" ? null : formModal}
+            loading={saving}
+            onCancel={() => setFormModal(null)}
+            onSubmit={handleSave}
+          />
+        </SideDrawer>
       )}
 
       {selectedBranch && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl my-8">
-            <div className="mb-4 flex items-center justify-between border-b pb-3">
-              <h2 className="text-lg font-semibold">Branch Profile</h2>
-              <button
-                onClick={() => setSelectedBranch(null)}
-                className="rounded-lg p-1 hover:bg-gray-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <BranchDetails
-              key={selectedBranch?._id}
-              branch={selectedBranch}
-              onUpdated={(updated) => {
-                setSelectedBranch(updated);
-                fetchBranches(pagination.page);
-              }}
-              onClose={() => setSelectedBranch(null)}
-            />
-          </div>
-        </div>
+        <SideDrawer
+          variant="center"
+          maxWidth="max-w-2xl"
+          title="Branch Profile"
+          subtitle={selectedBranch.branchCode}
+          onClose={() => setSelectedBranch(null)}
+        >
+          <BranchDetails
+            key={selectedBranch?._id}
+            branch={selectedBranch}
+            onUpdated={(updated) => {
+              setSelectedBranch(updated);
+              fetchBranches(pagination.page);
+            }}
+            onClose={() => setSelectedBranch(null)}
+          />
+        </SideDrawer>
       )}
     </div>
   );

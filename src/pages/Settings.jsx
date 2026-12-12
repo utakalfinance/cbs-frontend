@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, RotateCcw, Save } from "lucide-react";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
+import ConfirmDialog from "../components/common/ConfirmDialog";
+import PageHeader from "../components/common/PageHeader";
 
 const MONTHS = [
   [1, "January"],
@@ -26,6 +28,7 @@ export default function Settings() {
   const [meta, setMeta] = useState({ updatedAt: null, updatedBy: null });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -133,7 +136,6 @@ export default function Settings() {
 
   const handleReset = async () => {
     if (!canUpdate) return;
-    if (!window.confirm("Restore all system settings to bank defaults?")) return;
     try {
       setSaving(true);
       setError("");
@@ -147,43 +149,39 @@ export default function Settings() {
       );
     } finally {
       setSaving(false);
+      setConfirmResetOpen(false);
     }
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            System Settings & Bank Configuration
-          </h1>
-          <p className="text-sm text-gray-500">
-            Configure institution identity, enforced transaction limits, and security controls.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={fetchSettings}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50"
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-          {canUpdate && (
+    <div className="space-y-4">
+      <PageHeader
+        title="System Settings & Bank Configuration"
+        subtitle="Configure institution identity, enforced transaction limits, and security controls."
+        actions={
+          <>
             <button
               type="button"
-              disabled={saving || loading}
-              onClick={handleReset}
-              className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              onClick={fetchSettings}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              <RotateCcw size={16} />
-              Restore Defaults
+              <RefreshCw size={14} />
+              Refresh
             </button>
-          )}
-        </div>
-      </div>
+            {canUpdate && (
+              <button
+                type="button"
+                disabled={saving || loading}
+                onClick={() => setConfirmResetOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              >
+                <RotateCcw size={14} />
+                Restore Defaults
+              </button>
+            )}
+          </>
+        }
+      />
 
       {meta.updatedAt && (
         <div className="rounded-xl border bg-blue-50/60 px-4 py-2.5 text-xs text-blue-900">
@@ -526,15 +524,26 @@ export default function Settings() {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex items-center gap-2 rounded-lg bg-blue-700 px-6 py-2.5 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-md bg-blue-900 px-5 py-2 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-50"
               >
-                <Save size={16} />
+                <Save size={15} />
                 {saving ? "Saving..." : "Save System Settings"}
               </button>
             </div>
           )}
         </form>
       )}
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        title="Restore Default System Settings"
+        message="This will revert institution configuration, transaction thresholds, and compliance parameters back to bank defaults."
+        tone="warning"
+        confirmLabel="Restore Defaults"
+        loading={saving}
+        onConfirm={handleReset}
+        onCancel={() => setConfirmResetOpen(false)}
+      />
     </div>
   );
 }

@@ -486,7 +486,7 @@ export default function NewCollectionBatchDrawer({
                     <button
                       type="button"
                       onClick={handleAddLine}
-                      className="inline-flex items-center gap-1 rounded-lg bg-blue-700 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+                      className="inline-flex items-center gap-1 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
                     >
                       <Plus size={14} />
                       Add Line to Batch

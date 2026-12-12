@@ -8,6 +8,8 @@ import AssociateMembersTab from "../components/dailyCollections/AssociateMembers
 import BatchDetailsDrawer from "../components/dailyCollections/BatchDetailsDrawer";
 import CollectionBatchesTab from "../components/dailyCollections/CollectionBatchesTab";
 import NewCollectionBatchDrawer from "../components/dailyCollections/NewCollectionBatchDrawer";
+import PageHeader from "../components/common/PageHeader";
+import UnderlineTabs from "../components/common/UnderlineTabs";
 
 export default function DailyCollections({ embeddedInPortal = false }) {
   const { user } = useAuth();
@@ -218,105 +220,101 @@ export default function DailyCollections({ embeddedInPortal = false }) {
   };
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          {embeddedInPortal ? (
-            <>
-              <h1 className="text-lg font-semibold text-slate-900">
-                Daily Collections &amp; Commissions
-              </h1>
-              <p className="text-xs text-slate-500">
-                Submit daily field collections for Savings, RD, and Loan EMIs and track your commissions.
-              </p>
-            </>
-          ) : (
-            <>
-              <h1 className="text-2xl font-bold text-gray-900">
-                Associate Daily Collections
-              </h1>
-              <p className="text-sm text-gray-500">
-                Record, verify, and settle Associate Member daily field collections into customer ledgers.
-              </p>
-            </>
-          )}
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              if (activeTab === "batches") fetchBatches();
-              else if (activeTab === "commissions") fetchCommissions();
-              else {
-                setLoading(true);
-                fetchAssociates().finally(() => setLoading(false));
-              }
-            }}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50"
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-
-          {canSubmit && (
+    <div className="space-y-4">
+      {embeddedInPortal ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h1 className="text-base font-semibold text-slate-900">
+              Daily Collections &amp; Commissions
+            </h1>
+            <p className="text-xs text-slate-500">
+              Submit daily field collections for Savings, RD, and Loan EMIs and track your commissions.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
-                setError("");
-                setShowNewBatch(true);
+                if (activeTab === "batches") fetchBatches();
+                else if (activeTab === "commissions") fetchCommissions();
+                else {
+                  setLoading(true);
+                  fetchAssociates().finally(() => setLoading(false));
+                }
               }}
-              className="flex items-center gap-2 rounded-lg bg-blue-900 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              <Plus size={16} />
-              New Daily Collection
+              <RefreshCw size={14} />
+              Refresh
             </button>
-          )}
+            {canSubmit && (
+              <button
+                type="button"
+                onClick={() => {
+                  setError("");
+                  setShowNewBatch(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+              >
+                <Plus size={14} />
+                New Daily Collection
+              </button>
+            )}
+          </div>
         </div>
-      </div>
+      ) : (
+        <PageHeader
+          title="Associate Daily Collections"
+          subtitle="Record, verify, and settle Associate Member daily field collections into customer ledgers."
+          actions={
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeTab === "batches") fetchBatches();
+                  else if (activeTab === "commissions") fetchCommissions();
+                  else {
+                    setLoading(true);
+                    fetchAssociates().finally(() => setLoading(false));
+                  }
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+              >
+                <RefreshCw size={14} />
+                Refresh
+              </button>
 
-      {/* Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-gray-200 pb-2">
-        <button
-          type="button"
-          onClick={() => handleSelectTab("batches")}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            activeTab === "batches"
-              ? "bg-blue-900 text-white"
-              : "text-gray-600 hover:bg-gray-100"
-          }`}
-        >
-          Collection Batches
-        </button>
+              {canSubmit && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError("");
+                    setShowNewBatch(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+                >
+                  <Plus size={14} />
+                  New Daily Collection
+                </button>
+              )}
+            </>
+          }
+        />
+      )}
 
-        {canViewCommissions && (
-          <button
-            type="button"
-            onClick={() => handleSelectTab("commissions")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              activeTab === "commissions"
-                ? "bg-blue-900 text-white"
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
-          >
-            Associate Commissions
-          </button>
-        )}
-
-        {!embeddedInPortal && !isAssociate && canApprove && (
-          <button
-            type="button"
-            onClick={() => handleSelectTab("associates")}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              activeTab === "associates"
-                ? "bg-blue-900 text-white"
-                : "text-gray-600 hover:bg-gray-100"
-            }`}
-          >
-            Associate Members
-          </button>
-        )}
-      </div>
+      <UnderlineTabs
+        activeTab={activeTab}
+        onChange={handleSelectTab}
+        tabs={[
+          { id: "batches", label: "Collection Batches" },
+          ...(canViewCommissions
+            ? [{ id: "commissions", label: "Associate Commissions" }]
+            : []),
+          ...(!embeddedInPortal && !isAssociate && canApprove
+            ? [{ id: "associates", label: "Associate Members" }]
+            : []),
+        ]}
+      />
 
       {banner && (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 flex items-center justify-between">

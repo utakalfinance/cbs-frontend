@@ -1,5 +1,6 @@
 import { useState } from "react";
 import api from "../../../lib/api";
+import { formatINR } from "../../../utils/formatters";
 import {
   EMPTY_NOMINEE_EDIT,
   buildInitialNomineeEdit,
@@ -21,6 +22,7 @@ export function useAccountActions({
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [actionReason, setActionReason] = useState("");
   const [freezeType, setFreezeType] = useState("total_freeze");
+  const [confirmState, setConfirmState] = useState(null);
 
   // Lien state
   const [lienAmountInput, setLienAmountInput] = useState("");
@@ -60,12 +62,7 @@ export function useAccountActions({
     }
   };
 
-  const handleDormancyScan = async () => {
-    const confirmed = window.confirm(
-      "Scan savings accounts for 12-month inactivity and 24-month dormancy?"
-    );
-    if (!confirmed) return;
-
+  const executeDormancyScan = async () => {
     setScanningDormancy(true);
     setError("");
     setMessage("");
@@ -78,26 +75,24 @@ export function useAccountActions({
       setError(err.response?.data?.message || "Unable to run dormancy scan.");
     } finally {
       setScanningDormancy(false);
+      setConfirmState(null);
     }
   };
 
-  const handleApproveOrReject = async (decision) => {
+  const handleDormancyScan = () => {
+    setConfirmState({
+      title: "Run Inactivity & Dormancy Scan",
+      message:
+        "Scan active savings accounts for 12-month inactivity and 24-month dormancy thresholds?",
+      tone: "warning",
+      confirmLabel: "Run Scan",
+      details: [["Policy", "12M Inoperative / 24M Dormant"]],
+      onConfirm: executeDormancyScan,
+    });
+  };
+
+  const executeApproveOrReject = async (decision) => {
     if (!selectedAccount) return;
-
-    if (decision === "reject" && actionReason.trim().length < 5) {
-      setModalError(
-        "Please enter a rejection reason (at least 5 characters)."
-      );
-      return;
-    }
-
-    const confirmed = window.confirm(
-      decision === "approve"
-        ? `Approve and activate account ${selectedAccount.accountNumber}?`
-        : `Reject account application ${selectedAccount.accountNumber}?`
-    );
-    if (!confirmed) return;
-
     setSaving(true);
     setModalError("");
 
@@ -126,24 +121,42 @@ export function useAccountActions({
       );
     } finally {
       setSaving(false);
+      setConfirmState(null);
     }
   };
 
-  const handleReactivate = async () => {
+  const handleApproveOrReject = (decision) => {
     if (!selectedAccount) return;
 
-    if (actionReason.trim().length < 5) {
+    if (decision === "reject" && actionReason.trim().length < 5) {
       setModalError(
-        "Please provide a reactivation reason (at least 5 characters)."
+        "Please enter a rejection reason (at least 5 characters)."
       );
       return;
     }
 
-    const confirmed = window.confirm(
-      `Reactivate ${selectedAccount.status} account ${selectedAccount.accountNumber}?`
-    );
-    if (!confirmed) return;
+    setConfirmState({
+      title:
+        decision === "approve"
+          ? "Approve & Activate Account"
+          : "Reject Account Application",
+      message:
+        decision === "approve"
+          ? "Confirm checker authorization to activate this customer account."
+          : "Confirm rejection of this pending account application.",
+      tone: decision === "approve" ? "success" : "danger",
+      confirmLabel: decision === "approve" ? "Approve Account" : "Reject",
+      details: [
+        ["Account Number", selectedAccount.accountNumber],
+        ["Customer", selectedAccount.customer?.fullName || "-"],
+        ["Type", selectedAccount.accountType],
+      ],
+      onConfirm: () => executeApproveOrReject(decision),
+    });
+  };
 
+  const executeReactivate = async () => {
+    if (!selectedAccount) return;
     setSaving(true);
     setModalError("");
 
@@ -168,7 +181,32 @@ export function useAccountActions({
       );
     } finally {
       setSaving(false);
+      setConfirmState(null);
     }
+  };
+
+  const handleReactivate = () => {
+    if (!selectedAccount) return;
+
+    if (actionReason.trim().length < 5) {
+      setModalError(
+        "Please provide a reactivation reason (at least 5 characters)."
+      );
+      return;
+    }
+
+    setConfirmState({
+      title: "Reactivate Account",
+      message: `Confirm reactivation of this ${selectedAccount.status} account after customer KYC verification.`,
+      tone: "primary",
+      confirmLabel: "Reactivate Account",
+      details: [
+        ["Account Number", selectedAccount.accountNumber],
+        ["Current Status", selectedAccount.status],
+        ["Reason", actionReason.trim()],
+      ],
+      onConfirm: executeReactivate,
+    });
   };
 
   const handleLienUpdate = async (overrideAmount = null) => {
@@ -215,24 +253,8 @@ export function useAccountActions({
     }
   };
 
-  const handleCloseAndSettle = async () => {
+  const executeCloseAndSettle = async () => {
     if (!selectedAccount) return;
-
-    if (actionReason.trim().length < 5) {
-      setModalError("Please provide a closure reason (at least 5 characters).");
-      return;
-    }
-
-    if (settlementMode === "transfer" && !targetAccountId) {
-      setModalError("Please select a target account for balance settlement.");
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `Settle remaining balance (${selectedAccount.balance ?? 0} INR via ${settlementMode}) and permanently close ${selectedAccount.accountNumber}?`
-    );
-    if (!confirmed) return;
-
     setSaving(true);
     setModalError("");
 
@@ -260,7 +282,36 @@ export function useAccountActions({
       );
     } finally {
       setSaving(false);
+      setConfirmState(null);
     }
+  };
+
+  const handleCloseAndSettle = () => {
+    if (!selectedAccount) return;
+
+    if (actionReason.trim().length < 5) {
+      setModalError("Please provide a closure reason (at least 5 characters).");
+      return;
+    }
+
+    if (settlementMode === "transfer" && !targetAccountId) {
+      setModalError("Please select a target account for balance settlement.");
+      return;
+    }
+
+    setConfirmState({
+      title: "Settle & Permanently Close Account",
+      message:
+        "This will disburse the remaining balance and permanently close the account. This action cannot be undone.",
+      tone: "danger",
+      confirmLabel: "Settle & Close",
+      details: [
+        ["Account Number", selectedAccount.accountNumber],
+        ["Closing Balance", formatINR(selectedAccount.balance ?? 0)],
+        ["Settlement Mode", settlementMode.toUpperCase()],
+      ],
+      onConfirm: executeCloseAndSettle,
+    });
   };
 
   const handleNomineeSave = async () => {
@@ -302,22 +353,8 @@ export function useAccountActions({
     }
   };
 
-  const handleStatusChange = async (nextStatus) => {
+  const executeStatusChange = async (nextStatus) => {
     if (!selectedAccount) return;
-
-    if (actionReason.trim().length < 5) {
-      setModalError(
-        "Please provide a reason (at least 5 characters) for this status change."
-      );
-      return;
-    }
-
-    const confirmed = window.confirm(
-      `Change account ${selectedAccount.accountNumber} status to ${nextStatus}?`
-    );
-
-    if (!confirmed) return;
-
     setSaving(true);
     setModalError("");
 
@@ -345,7 +382,34 @@ export function useAccountActions({
       );
     } finally {
       setSaving(false);
+      setConfirmState(null);
     }
+  };
+
+  const handleStatusChange = (nextStatus) => {
+    if (!selectedAccount) return;
+
+    if (actionReason.trim().length < 5) {
+      setModalError(
+        "Please provide a reason (at least 5 characters) for this status change."
+      );
+      return;
+    }
+
+    const isRestrictive = ["frozen", "closed", "inactive"].includes(nextStatus);
+    setConfirmState({
+      title: `Change Account Status to ${nextStatus.toUpperCase()}`,
+      message: `Confirm updating lifecycle status for ${selectedAccount.accountNumber}.`,
+      tone: isRestrictive ? "warning" : "primary",
+      confirmLabel: "Update Status",
+      details: [
+        ["Account Number", selectedAccount.accountNumber],
+        ["Target Status", nextStatus],
+        ...(nextStatus === "frozen" ? [["Freeze Scope", freezeType]] : []),
+        ["Reason", actionReason.trim()],
+      ],
+      onConfirm: () => executeStatusChange(nextStatus),
+    });
   };
 
   const openDetails = async (account) => {
@@ -435,6 +499,8 @@ export function useAccountActions({
     setNomineeEdit,
     nomineeReason,
     setNomineeReason,
+    confirmState,
+    closeConfirm: () => setConfirmState(null),
     handleCreate,
     handleDormancyScan,
     handleApproveOrReject,

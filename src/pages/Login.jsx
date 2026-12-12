@@ -1,15 +1,8 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {
-  AlertCircle,
-  Eye,
-  EyeOff,
-  Loader2,
-  Lock,
-  Mail,
-  ShieldCheck,
-} from "lucide-react";
+import { AlertCircle, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
+import BrandMark from "../components/common/BrandMark";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -53,41 +46,29 @@ const Login = () => {
   };
 
   return (
-    <div className="relative min-h-screen flex flex-col items-center justify-center overflow-hidden bg-slate-100 px-4 py-10">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(30,58,138,0.08),_transparent_55%)]"
-      />
-
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-gray-200/90 bg-white shadow-lg">
-        <div className="h-1.5 w-full bg-blue-900" />
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F4F6F9] px-4 py-10">
+      <div className="w-full max-w-md overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="h-1.5 w-full bg-[#0B192C]" />
 
         <div className="p-6 sm:p-8">
-          <div className="flex items-center justify-between gap-3 border-b border-gray-100 pb-5 mb-6">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-900 font-bold text-sm text-white shadow-xs">
-                UF
-              </div>
-              <div className="leading-tight">
-                <p className="text-base font-bold text-gray-900">
-                  Utkal Finance
-                </p>
-                <p className="text-xs text-gray-500">Core Banking System</p>
-              </div>
-            </div>
-
-            <div className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-[11px] font-medium text-green-700">
-              <ShieldCheck size={13} />
-              <span>Secure</span>
+          <div className="flex items-center gap-3 border-b border-slate-200 pb-5 mb-6">
+            <BrandMark className="h-11 w-11 rounded-md" />
+            <div className="leading-tight">
+              <p className="text-base font-semibold text-slate-900">
+                New Utkal Finance Ltd.
+              </p>
+              <p className="text-xs text-slate-500">
+                Core Banking System &amp; NetBanking
+              </p>
             </div>
           </div>
 
-          <div className="mb-6">
-            <h1 className="text-xl font-bold text-gray-900">
-              Sign in to your account
+          <div className="mb-5">
+            <h1 className="text-lg font-semibold text-slate-900">
+              Sign in to workspace
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-gray-500">
-              Access Staff Core Banking or Customer NetBanking.
+            <p className="mt-1 text-xs text-slate-500">
+              Enter your registered staff or member credentials to continue.
             </p>
           </div>
 
@@ -95,14 +76,14 @@ const Login = () => {
             <div>
               <label
                 htmlFor="login-email"
-                className="mb-1.5 block text-xs font-medium text-gray-700"
+                className="mb-1.5 block text-xs font-medium text-slate-700"
               >
-                Email Address
+                Email Address <span className="text-red-600">*</span>
               </label>
               <div className="relative">
                 <Mail
-                  size={16}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 />
                 <input
                   id="login-email"
@@ -112,8 +93,8 @@ const Login = () => {
                   onChange={handleChange}
                   required
                   autoComplete="username"
-                  placeholder="Enter your email"
-                  className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-3.5 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
+                  placeholder="name@newutkalfinance.com"
+                  className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
                 />
               </div>
             </div>
@@ -121,14 +102,14 @@ const Login = () => {
             <div>
               <label
                 htmlFor="login-password"
-                className="mb-1.5 block text-xs font-medium text-gray-700"
+                className="mb-1.5 block text-xs font-medium text-slate-700"
               >
-                Password
+                Password <span className="text-red-600">*</span>
               </label>
               <div className="relative">
                 <Lock
-                  size={16}
-                  className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
+                  size={15}
+                  className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
                 />
                 <input
                   id="login-password"
@@ -138,16 +119,16 @@ const Login = () => {
                   onChange={handleChange}
                   required
                   autoComplete="current-password"
-                  placeholder="Enter your password"
-                  className="w-full rounded-lg border border-gray-300 bg-white py-2.5 pl-10 pr-10 text-sm text-gray-900 placeholder:text-gray-400 outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
+                  placeholder="Enter password"
+                  className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-9 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((prev) => !prev)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-gray-400 hover:bg-gray-100 hover:text-gray-700 transition-colors"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
                 >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
               </div>
             </div>
@@ -155,9 +136,9 @@ const Login = () => {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs sm:text-sm text-red-700"
+                className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2.5 text-xs text-red-700"
               >
-                <AlertCircle size={16} className="mt-0.5 shrink-0" />
+                <AlertCircle size={15} className="mt-0.5 shrink-0" />
                 <span>{error}</span>
               </div>
             )}
@@ -165,17 +146,17 @@ const Login = () => {
             <button
               type="submit"
               disabled={loading}
-              className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg bg-blue-900 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-800 disabled:opacity-60"
+              className="mt-1 flex w-full items-center justify-center gap-2 rounded-md bg-blue-900 py-2.5 text-sm font-medium text-white transition hover:bg-blue-800 disabled:opacity-60"
             >
-              {loading && <Loader2 size={16} className="animate-spin" />}
-              <span>{loading ? "Signing in..." : "Sign In"}</span>
+              {loading && <Loader2 size={15} className="animate-spin" />}
+              <span>{loading ? "Authenticating..." : "Sign In"}</span>
             </button>
           </form>
         </div>
       </div>
 
-      <p className="relative mt-6 text-center text-xs text-gray-500">
-        © {CURRENT_YEAR} Utkal Finance • Protected &amp; Audit-Logged Session
+      <p className="mt-5 text-center text-[11px] text-slate-500">
+        © {CURRENT_YEAR} New Utkal Finance Ltd. • Protected &amp; Audit-Logged Session
       </p>
     </div>
   );

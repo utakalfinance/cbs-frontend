@@ -1,12 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, Printer, Search } from "lucide-react";
 import api from "../../../lib/api";
+import BrandMark from "../../../components/common/BrandMark";
+import Pagination from "../../../components/common/Pagination";
+import SortHeader from "../../../components/common/SortHeader";
+import useTableSort from "../../../hooks/useTableSort";
 import { StatusBadge } from "./PortalShared";
 import {
   downloadStatementCsv,
   formatDateTime,
   formatINR,
 } from "./portalUtils";
+
+const STATEMENT_PAGE_SIZE = 25;
 
 export default function PortalStatementsTab({
   accounts,
@@ -20,6 +26,7 @@ export default function PortalStatementsTab({
   const [stmtEntryType, setStmtEntryType] = useState("");
   const [stmtFromDate, setStmtFromDate] = useState("");
   const [stmtToDate, setStmtToDate] = useState("");
+  const [stmtPage, setStmtPage] = useState(1);
 
   useEffect(() => {
     if (!selectedAccountId) return;
@@ -77,6 +84,39 @@ export default function PortalStatementsTab({
     });
   }, [statement, stmtSearch, stmtEntryType, stmtFromDate, stmtToDate]);
 
+  const sortAccessors = useMemo(
+    () => ({
+      date: (e) => new Date(e.postedAt || e.createdAt).getTime(),
+      reference: (e) => e.transaction?.referenceNumber || "",
+      description: (e) =>
+        e.transaction?.description || e.transaction?.transactionType || "",
+      entryType: (e) => e.entryType || "",
+      amount: (e) => Number(e.amount || 0),
+      runningBalance: (e) => Number(e.runningBalance ?? 0),
+    }),
+    []
+  );
+
+  const {
+    sortedRows: sortedStatementEntries,
+    sortBy,
+    sortDir,
+    onSort,
+  } = useTableSort(filteredStatementEntries, sortAccessors);
+
+  const totalStatementPages = Math.max(
+    1,
+    Math.ceil(sortedStatementEntries.length / STATEMENT_PAGE_SIZE)
+  );
+  const currentStmtPage = Math.min(stmtPage, totalStatementPages);
+  const pageStart = (currentStmtPage - 1) * STATEMENT_PAGE_SIZE;
+  const pageEnd = pageStart + STATEMENT_PAGE_SIZE;
+
+  const handleSort = (field) => {
+    setStmtPage(1);
+    onSort(field);
+  };
+
   return (
     <div className="space-y-4">
       <div className="no-print flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
@@ -86,7 +126,10 @@ export default function PortalStatementsTab({
           </label>
           <select
             value={selectedAccountId}
-            onChange={(e) => onSelectAccountId(e.target.value)}
+            onChange={(e) => {
+              setStmtPage(1);
+              onSelectAccountId(e.target.value);
+            }}
             className="rounded border border-slate-300 px-3 py-2 text-sm font-mono"
           >
             {accounts.map((a) => (
@@ -108,7 +151,7 @@ export default function PortalStatementsTab({
             </div>
             <div>
               <span className="text-slate-500">Available: </span>
-              <strong className="tabular-nums text-[#0F2942]">
+              <strong className="tabular-nums text-blue-900">
                 {formatINR(
                   statement.account.availableBalance ?? statement.account.balance
                 )}
@@ -128,7 +171,10 @@ export default function PortalStatementsTab({
             <input
               type="text"
               value={stmtSearch}
-              onChange={(e) => setStmtSearch(e.target.value)}
+              onChange={(e) => {
+                setStmtPage(1);
+                setStmtSearch(e.target.value);
+              }}
               placeholder="Search reference or description..."
               className="w-full rounded border border-slate-300 py-2 pl-9 pr-3 text-xs sm:text-sm"
             />
@@ -136,7 +182,10 @@ export default function PortalStatementsTab({
 
           <select
             value={stmtEntryType}
-            onChange={(e) => setStmtEntryType(e.target.value)}
+            onChange={(e) => {
+              setStmtPage(1);
+              setStmtEntryType(e.target.value);
+            }}
             className="rounded border border-slate-300 px-3 py-2 text-xs sm:text-sm"
           >
             <option value="">All Entry Types</option>
@@ -147,7 +196,10 @@ export default function PortalStatementsTab({
           <input
             type="date"
             value={stmtFromDate}
-            onChange={(e) => setStmtFromDate(e.target.value)}
+            onChange={(e) => {
+              setStmtPage(1);
+              setStmtFromDate(e.target.value);
+            }}
             title="From date"
             className="rounded border border-slate-300 px-3 py-2 text-xs sm:text-sm"
           />
@@ -155,7 +207,10 @@ export default function PortalStatementsTab({
           <input
             type="date"
             value={stmtToDate}
-            onChange={(e) => setStmtToDate(e.target.value)}
+            onChange={(e) => {
+              setStmtPage(1);
+              setStmtToDate(e.target.value);
+            }}
             title="To date"
             className="rounded border border-slate-300 px-3 py-2 text-xs sm:text-sm"
           />
@@ -171,12 +226,13 @@ export default function PortalStatementsTab({
               <button
                 type="button"
                 onClick={() => {
+                  setStmtPage(1);
                   setStmtSearch("");
                   setStmtEntryType("");
                   setStmtFromDate("");
                   setStmtToDate("");
                 }}
-                className="font-medium text-[#0F2942] hover:underline"
+                className="font-medium text-blue-900 hover:underline"
               >
                 Clear filters
               </button>
@@ -186,11 +242,11 @@ export default function PortalStatementsTab({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              disabled={filteredStatementEntries.length === 0}
+              disabled={sortedStatementEntries.length === 0}
               onClick={() =>
                 downloadStatementCsv({
                   statement,
-                  entries: filteredStatementEntries,
+                  entries: sortedStatementEntries,
                 })
               }
               className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
@@ -218,13 +274,16 @@ export default function PortalStatementsTab({
         {statement?.account && (
           <div className="hidden print:block border-b border-slate-300 p-4 space-y-2">
             <div className="flex items-start justify-between">
-              <div>
-                <p className="text-sm font-bold uppercase tracking-wide text-[#0F2942]">
-                  Utkal Finance NetBanking — Account Passbook Statement
-                </p>
-                <p className="text-xs text-slate-600">
-                  {customer?.fullName} ({customer?.customerCode})
-                </p>
+              <div className="flex items-center gap-3">
+                <BrandMark className="h-10 w-10 rounded-lg" />
+                <div>
+                  <p className="text-sm font-bold uppercase tracking-wide text-blue-900">
+                    New Utkal Finance Ltd. NetBanking — Account Passbook Statement
+                  </p>
+                  <p className="text-xs text-slate-600">
+                    {customer?.fullName} ({customer?.customerCode})
+                  </p>
+                </div>
               </div>
               <div className="text-right text-xs text-slate-600">
                 <p className="font-mono font-semibold text-slate-900">
@@ -256,16 +315,66 @@ export default function PortalStatementsTab({
         <table className="w-full text-left text-sm">
           <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
             <tr>
-              <th className="px-4 py-3">Date</th>
-              <th className="px-4 py-3">Reference</th>
-              <th className="px-4 py-3">Description</th>
-              <th className="px-4 py-3">Entry Type</th>
-              <th className="px-4 py-3 text-right">Amount</th>
-              <th className="px-4 py-3 text-right">Running Balance</th>
+              <th className="px-4 py-3">
+                <SortHeader
+                  label="Date"
+                  field="date"
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="px-4 py-3">
+                <SortHeader
+                  label="Reference"
+                  field="reference"
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="px-4 py-3">
+                <SortHeader
+                  label="Description"
+                  field="description"
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="px-4 py-3">
+                <SortHeader
+                  label="Entry Type"
+                  field="entryType"
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                />
+              </th>
+              <th className="px-4 py-3 text-right">
+                <SortHeader
+                  label="Amount"
+                  field="amount"
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                  align="right"
+                />
+              </th>
+              <th className="px-4 py-3 text-right">
+                <SortHeader
+                  label="Running Balance"
+                  field="runningBalance"
+                  sortBy={sortBy}
+                  sortDir={sortDir}
+                  onSort={handleSort}
+                  align="right"
+                />
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {filteredStatementEntries.length === 0 ? (
+            {sortedStatementEntries.length === 0 ? (
               <tr>
                 <td colSpan={6} className="p-6 text-center text-slate-500">
                   {statement?.entries?.length
@@ -274,42 +383,64 @@ export default function PortalStatementsTab({
                 </td>
               </tr>
             ) : (
-              filteredStatementEntries.map((entry) => (
-                <tr key={entry._id} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
-                    {formatDateTime(entry.postedAt || entry.createdAt)}
-                  </td>
-                  <td className="px-4 py-3 font-mono text-xs text-slate-700">
-                    {entry.transaction?.referenceNumber || "-"}
-                  </td>
-                  <td className="px-4 py-3 text-slate-900">
-                    {entry.transaction?.description ||
-                      entry.transaction?.transactionType ||
-                      "-"}
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={entry.entryType} />
-                  </td>
-                  <td
-                    className={`px-4 py-3 text-right font-medium tabular-nums ${
-                      entry.entryType === "credit"
-                        ? "text-emerald-700"
-                        : "text-slate-900"
-                    }`}
+              sortedStatementEntries.map((entry, idx) => {
+                const inCurrentPage = idx >= pageStart && idx < pageEnd;
+                return (
+                  <tr
+                    key={entry._id}
+                    className={
+                      inCurrentPage
+                        ? "hover:bg-slate-50/70"
+                        : "hidden print:table-row hover:bg-slate-50/70"
+                    }
                   >
-                    {entry.entryType === "credit" ? "+" : "-"}
-                    {formatINR(entry.amount)}
-                  </td>
-                  <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
-                    {entry.runningBalance !== undefined
-                      ? formatINR(entry.runningBalance)
-                      : "-"}
-                  </td>
-                </tr>
-              ))
+                    <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
+                      {formatDateTime(entry.postedAt || entry.createdAt)}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-700">
+                      {entry.transaction?.referenceNumber || "-"}
+                    </td>
+                    <td className="px-4 py-3 text-slate-900">
+                      {entry.transaction?.description ||
+                        entry.transaction?.transactionType ||
+                        "-"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={entry.entryType} />
+                    </td>
+                    <td
+                      className={`px-4 py-3 text-right font-medium tabular-nums ${
+                        entry.entryType === "credit"
+                          ? "text-emerald-700"
+                          : "text-slate-900"
+                      }`}
+                    >
+                      {entry.entryType === "credit" ? "+" : "-"}
+                      {formatINR(entry.amount)}
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
+                      {entry.runningBalance !== undefined
+                        ? formatINR(entry.runningBalance)
+                        : "-"}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
+        {sortedStatementEntries.length > 0 && (
+          <div className="no-print">
+            <Pagination
+              page={currentStmtPage}
+              totalPages={totalStatementPages}
+              total={sortedStatementEntries.length}
+              label="entries"
+              embedded
+              onPageChange={setStmtPage}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
-import { Download, Eye, RefreshCw, Search, X } from "lucide-react";
+import { Download, Eye, RefreshCw, Search } from "lucide-react";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
 import AuditLogDetails from "../components/audit/AuditLogDetails";
-
-const outcomeStyles = {
-  success: "bg-green-100 text-green-700",
-  failure: "bg-amber-100 text-amber-800",
-  denied: "bg-red-100 text-red-700",
-};
+import PageHeader from "../components/common/PageHeader";
+import Pagination from "../components/common/Pagination";
+import SideDrawer from "../components/common/SideDrawer";
+import StatusBadge from "../components/common/StatusBadge";
 
 const MODULES = [
   "auth",
@@ -172,242 +170,236 @@ export default function AuditLogs() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Audit Logs & Compliance Trail
-          </h1>
-          <p className="text-sm text-gray-500">
-            Immutable chronological record of authentication, RBAC denials, and core banking mutations.
+    <div className="space-y-4">
+      <PageHeader
+        title="Audit Logs & Compliance Trail"
+        subtitle="Immutable chronological record of authentication, RBAC denials, and core banking mutations."
+        actions={
+          <>
+            <button
+              type="button"
+              onClick={() => fetchLogs(pagination.page)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            >
+              <RefreshCw size={14} />
+              Refresh
+            </button>
+
+            {canExport && (
+              <button
+                type="button"
+                disabled={exporting}
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+              >
+                <Download size={14} />
+                Export CSV
+              </button>
+            )}
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Matching Events
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-slate-900 tabular-nums">
+            {summary.total}
           </p>
         </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => fetchLogs(pagination.page)}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50"
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-
-          {canExport && (
-            <button
-              disabled={exporting}
-              onClick={handleExportCsv}
-              className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
-            >
-              <Download size={16} />
-              Export CSV
-            </button>
-          )}
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Success
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-emerald-700 tabular-nums">
+            {summary.success}
+          </p>
         </div>
-      </div>
-
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="rounded-xl border bg-white p-4">
-          <p className="text-xs text-gray-500">Matching Events</p>
-          <p className="mt-1 text-2xl font-bold text-gray-900">{summary.total}</p>
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Failures / Validation
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-amber-700 tabular-nums">
+            {summary.failure}
+          </p>
         </div>
-        <div className="rounded-xl border bg-white p-4">
-          <p className="text-xs text-gray-500">Success</p>
-          <p className="mt-1 text-2xl font-bold text-green-700">{summary.success}</p>
-        </div>
-        <div className="rounded-xl border bg-white p-4">
-          <p className="text-xs text-gray-500">Failures / Validation</p>
-          <p className="mt-1 text-2xl font-bold text-amber-700">{summary.failure}</p>
-        </div>
-        <div className="rounded-xl border bg-white p-4">
-          <p className="text-xs text-gray-500">Security / Access Denied</p>
-          <p className="mt-1 text-2xl font-bold text-red-700">{summary.denied}</p>
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Security / Denied
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-red-700 tabular-nums">
+            {summary.denied}
+          </p>
         </div>
       </div>
 
       {error && (
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 rounded-xl border bg-white p-4">
-        <div className="relative lg:col-span-2">
-          <Search
-            size={16}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            value={filters.search}
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 border-b border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="relative lg:col-span-2">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              value={filters.search}
+              onChange={(e) =>
+                setFilters((p) => ({ ...p, search: e.target.value }))
+              }
+              placeholder="Search actor, action, path, target ID..."
+              className="w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 py-1.5 text-xs outline-none focus:border-blue-900"
+            />
+          </div>
+
+          <select
+            value={filters.module}
+            onChange={(e) => setFilters((p) => ({ ...p, module: e.target.value }))}
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs capitalize outline-none focus:border-blue-900"
+          >
+            <option value="">All Modules</option>
+            {MODULES.map((m) => (
+              <option key={m} value={m}>
+                {m.replaceAll("_", " ")}
+              </option>
+            ))}
+          </select>
+
+          <select
+            value={filters.outcome}
             onChange={(e) =>
-              setFilters((p) => ({ ...p, search: e.target.value }))
+              setFilters((p) => ({ ...p, outcome: e.target.value }))
             }
-            placeholder="Search actor, action, path, target ID..."
-            className="w-full rounded-lg border pl-9 pr-3 py-2 text-sm"
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-900"
+          >
+            <option value="">All Outcomes</option>
+            <option value="success">Success</option>
+            <option value="failure">Failure</option>
+            <option value="denied">Denied</option>
+          </select>
+
+          <input
+            type="date"
+            value={filters.fromDate}
+            onChange={(e) =>
+              setFilters((p) => ({ ...p, fromDate: e.target.value }))
+            }
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-900"
+            title="From Date"
+          />
+
+          <input
+            type="date"
+            value={filters.toDate}
+            onChange={(e) =>
+              setFilters((p) => ({ ...p, toDate: e.target.value }))
+            }
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-900"
+            title="To Date"
           />
         </div>
 
-        <select
-          value={filters.module}
-          onChange={(e) => setFilters((p) => ({ ...p, module: e.target.value }))}
-          className="rounded-lg border px-3 py-2 text-sm capitalize"
-        >
-          <option value="">All Modules</option>
-          {MODULES.map((m) => (
-            <option key={m} value={m}>
-              {m.replaceAll("_", " ")}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={filters.outcome}
-          onChange={(e) =>
-            setFilters((p) => ({ ...p, outcome: e.target.value }))
-          }
-          className="rounded-lg border px-3 py-2 text-sm"
-        >
-          <option value="">All Outcomes</option>
-          <option value="success">Success</option>
-          <option value="failure">Failure</option>
-          <option value="denied">Denied</option>
-        </select>
-
-        <input
-          type="date"
-          value={filters.fromDate}
-          onChange={(e) =>
-            setFilters((p) => ({ ...p, fromDate: e.target.value }))
-          }
-          className="rounded-lg border px-3 py-2 text-sm"
-          title="From Date"
-        />
-
-        <input
-          type="date"
-          value={filters.toDate}
-          onChange={(e) =>
-            setFilters((p) => ({ ...p, toDate: e.target.value }))
-          }
-          className="rounded-lg border px-3 py-2 text-sm"
-          title="To Date"
-        />
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border bg-white">
         {loading ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             Loading audit trail...
           </div>
         ) : logs.length === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             No audit events found.
           </div>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-gray-50 text-xs uppercase text-gray-500">
+          <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">Timestamp</th>
-                <th className="px-4 py-3">Actor</th>
-                <th className="px-4 py-3">Module</th>
-                <th className="px-4 py-3">Action</th>
-                <th className="px-4 py-3">Summary</th>
-                <th className="px-4 py-3">Outcome</th>
-                <th className="px-4 py-3 text-right">Inspect</th>
+                <th className="px-4 py-2.5">Timestamp</th>
+                <th className="px-4 py-2.5">Actor</th>
+                <th className="px-4 py-2.5">Module</th>
+                <th className="px-4 py-2.5">Action</th>
+                <th className="px-4 py-2.5">Summary</th>
+                <th className="px-4 py-2.5">Outcome</th>
+                <th className="px-4 py-2.5 text-right">Inspect</th>
               </tr>
             </thead>
-            <tbody className="divide-y">
+            <tbody className="divide-y divide-slate-100">
               {logs.map((log) => (
-                <tr key={log._id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 text-xs text-gray-600 whitespace-nowrap">
+                <tr key={log._id} className="hover:bg-slate-50/80 transition-colors">
+                  <td className="px-4 py-2.5 font-mono text-xs text-slate-600 whitespace-nowrap tabular-nums">
                     {log.createdAt
                       ? new Date(log.createdAt).toLocaleString("en-IN")
                       : "-"}
                   </td>
-                  <td className="px-4 py-3">
-                    <p className="font-medium text-gray-900">
+                  <td className="px-4 py-2.5">
+                    <p className="font-medium text-slate-900">
                       {log.actorName || "Anonymous"}
                     </p>
-                    <p className="text-xs text-gray-500 capitalize">
+                    <p className="text-[11px] text-slate-500 capitalize">
                       {log.actorRole?.replaceAll("_", " ")}{" "}
                       {log.actorEmployeeId ? `• ${log.actorEmployeeId}` : ""}
                     </p>
                   </td>
-                  <td className="px-4 py-3 capitalize">
+                  <td className="px-4 py-2.5 capitalize text-slate-700">
                     {log.module?.replaceAll("_", " ")}
                   </td>
-                  <td className="px-4 py-3 font-mono text-xs text-blue-900">
+                  <td className="px-4 py-2.5 font-mono text-xs text-blue-900">
                     {log.action}
                   </td>
-                  <td className="px-4 py-3 text-xs text-gray-700 max-w-xs truncate">
+                  <td className="px-4 py-2.5 text-xs text-slate-700 max-w-xs truncate">
                     {log.summary}
                   </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ${
-                        outcomeStyles[log.outcome] || "bg-gray-100 text-gray-700"
-                      }`}
-                    >
-                      {log.outcome} ({log.statusCode})
-                    </span>
+                  <td className="px-4 py-2.5">
+                    <StatusBadge
+                      status={log.outcome}
+                      label={`${log.outcome} (${log.statusCode})`}
+                    />
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-4 py-2.5 text-right">
                     <button
+                      type="button"
                       onClick={() => setSelectedLog(log)}
-                      className="rounded-lg p-1.5 text-blue-700 hover:bg-blue-50"
+                      className="inline-flex items-center justify-center rounded-md border border-slate-200 bg-white p-1.5 text-blue-900 hover:bg-blue-50"
                       title="Inspect event details"
                     >
-                      <Eye size={16} />
+                      <Eye size={14} />
                     </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         )}
+
+        <Pagination
+          embedded
+          page={pagination.page}
+          pages={pagination.pages}
+          total={pagination.total}
+          label="events"
+          disabled={loading}
+          onPageChange={fetchLogs}
+        />
       </div>
 
-      {pagination.pages > 1 && (
-        <div className="flex items-center justify-between text-sm text-gray-600">
-          <span>
-            Page {pagination.page} of {pagination.pages}
-          </span>
-          <div className="flex gap-2">
-            <button
-              disabled={pagination.page <= 1}
-              onClick={() => fetchLogs(pagination.page - 1)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              disabled={pagination.page >= pagination.pages}
-              onClick={() => fetchLogs(pagination.page + 1)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      )}
-
       {selectedLog && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl my-8">
-            <div className="mb-4 flex items-center justify-between border-b pb-3">
-              <h2 className="text-lg font-semibold">Audit Event Details</h2>
-              <button
-                onClick={() => setSelectedLog(null)}
-                className="rounded-lg p-1 hover:bg-gray-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <AuditLogDetails
-              log={selectedLog}
-              onClose={() => setSelectedLog(null)}
-            />
-          </div>
-        </div>
+        <SideDrawer
+          variant="center"
+          maxWidth="max-w-2xl"
+          title="Audit Event Details"
+          subtitle={selectedLog.action}
+          onClose={() => setSelectedLog(null)}
+        >
+          <AuditLogDetails
+            log={selectedLog}
+            onClose={() => setSelectedLog(null)}
+          />
+        </SideDrawer>
       )}
     </div>
   );

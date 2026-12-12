@@ -15,7 +15,9 @@ import api from "../lib/api";
 import CustomerTable from "../components/customers/CustomerTable";
 import CustomerForm from "../components/customers/CustomerForm";
 import CustomerDetails from "../components/customers/CustomerDetails";
-import CustomerModal from "../components/customers/CustomerModal";
+import PageHeader from "../components/common/PageHeader";
+import Pagination from "../components/common/Pagination";
+import SideDrawer from "../components/common/SideDrawer";
 
 import usePermission from "../hooks/usePermission";
 import { useAuth } from "../hooks/useAuth";
@@ -294,74 +296,70 @@ export default function Customers() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Customer Management (CIF)
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Onboard, verify KYC, approve, and manage customer profiles.
-          </p>
-        </div>
-
-        {canCreate && (
-          <button
-            onClick={() => openModal("create")}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800"
-          >
-            <Plus size={18} />
-            Onboard Customer
-          </button>
-        )}
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Customer Management (CIF)"
+        subtitle="Onboard, verify KYC, approve, and manage customer profiles."
+        actions={
+          canCreate && (
+            <button
+              type="button"
+              onClick={() => openModal("create")}
+              className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+            >
+              <Plus size={15} />
+              Onboard Customer
+            </button>
+          )
+        }
+      />
 
       {message && (
-        <div className="rounded-lg bg-green-50 p-3 text-sm text-green-700">
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700">
           {message}
         </div>
       )}
 
       {error && (
-        <div className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+        <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
           {error}
         </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {summaryCards.map(
           ({ key, label, value, hint, icon: Icon, iconClass, active, onClick }) => (
             <button
               key={key}
               type="button"
               onClick={onClick}
-              className={`text-left rounded-xl border bg-white p-5 shadow-2xs transition ${
+              className={`text-left rounded-lg border bg-white p-4 transition ${
                 active
-                  ? "border-blue-900/60 ring-1 ring-blue-900/15"
-                  : "border-slate-200/90 hover:border-slate-300"
+                  ? "border-blue-900 ring-1 ring-blue-900/15"
+                  : "border-slate-200 hover:border-slate-300"
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-medium uppercase tracking-wide text-slate-500">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   {label}
                 </p>
                 <div
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${iconClass}`}
+                  className={`flex h-7 w-7 items-center justify-center rounded-md ${iconClass}`}
                 >
-                  <Icon size={17} />
+                  <Icon size={15} />
                 </div>
               </div>
-              <p className="mt-2.5 text-2xl font-bold tabular-nums text-gray-900">
+              <p className="mt-1.5 font-mono text-[22px] font-semibold tabular-nums text-slate-900">
                 {value}
               </p>
-              <p className="mt-1 text-xs text-slate-500">{hint}</p>
+              <p className="mt-0.5 text-xs text-slate-500">{hint}</p>
             </button>
           )
         )}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200/90 bg-white shadow-2xs">
-        <div className="flex flex-wrap gap-3 p-4 border-b border-slate-200/80 bg-slate-50/40">
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="flex flex-wrap gap-2.5 p-3.5 border-b border-slate-200 bg-slate-50/70">
           <div className="relative flex-1 min-w-56">
             <Search
               size={18}
@@ -478,39 +476,19 @@ export default function Customers() {
           />
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 px-4 py-3.5">
-          <p className="text-xs sm:text-sm text-slate-500">
-            Showing <span className="font-medium text-slate-700 tabular-nums">{customers.length}</span> of{" "}
-            <span className="font-medium text-slate-700 tabular-nums">{pagination.total ?? 0}</span> CIFs • Page{" "}
-            <span className="font-medium text-slate-700 tabular-nums">{pagination.page ?? 1}</span> of{" "}
-            <span className="font-medium text-slate-700 tabular-nums">{pagination.totalPages ?? 1}</span>
-          </p>
-
-          <div className="flex gap-2">
-            <button
-              disabled={page <= 1 || loading}
-              onClick={() => setPage((prev) => prev - 1)}
-              className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
-            >
-              Previous
-            </button>
-
-            <button
-              disabled={
-                loading ||
-                page >= (pagination.totalPages || 1)
-              }
-              onClick={() => setPage((prev) => prev + 1)}
-              className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
-            >
-              Next
-            </button>
-          </div>
-        </div>
+        <Pagination
+          embedded
+          page={pagination.page ?? page}
+          totalPages={pagination.totalPages ?? 1}
+          total={pagination.total ?? 0}
+          label="CIFs"
+          disabled={loading}
+          onPageChange={(next) => setPage(next)}
+        />
       </div>
 
       {modal && (
-        <CustomerModal
+        <SideDrawer
           variant="drawer"
           maxWidth={modal === "view" ? "max-w-4xl" : "max-w-3xl"}
           title={
@@ -559,11 +537,11 @@ export default function Customers() {
               loading={saving}
             />
           )}
-        </CustomerModal>
+        </SideDrawer>
       )}
 
       {deactivateTarget && (
-        <CustomerModal
+        <SideDrawer
           variant="center"
           title={`Deactivate ${deactivateTarget.fullName}`}
           maxWidth="max-w-md"
@@ -603,7 +581,7 @@ export default function Customers() {
               </button>
             </div>
           </form>
-        </CustomerModal>
+        </SideDrawer>
       )}
     </div>
   );

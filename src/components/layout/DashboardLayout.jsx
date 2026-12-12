@@ -1,21 +1,44 @@
+import { useState } from "react";
 import BankHeader from "./BankHeader";
-import ModuleNavigation from "./ModuleNavigation";
+import Sidebar from "./Sidebar";
 
 const CURRENT_YEAR = new Date().getFullYear();
 
 export default function DashboardLayout({ user, onLogout, children }) {
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100/75">
-      <BankHeader user={user} onLogout={onLogout} />
-      <ModuleNavigation />
+    <div className="min-h-screen flex bg-[#F4F6F9] text-slate-900">
+      <Sidebar
+        user={user}
+        collapsed={sidebarCollapsed}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+      />
 
-      <main className="flex-1 px-4 md:px-6 lg:px-8 py-6">
-        <div className="max-w-7xl mx-auto">{children}</div>
-      </main>
+      <div className="flex-1 min-w-0 flex flex-col">
+        <BankHeader
+          user={user}
+          onLogout={onLogout}
+          sidebarCollapsed={sidebarCollapsed}
+          onToggleSidebar={() => setSidebarCollapsed((p) => !p)}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
+        />
 
-      <footer className="px-4 md:px-8 py-3 border-t border-slate-200 bg-white text-center text-xs text-slate-500">
-        © {CURRENT_YEAR} Utkal Finance. All rights reserved.
-      </footer>
+        <main className="flex-1 px-4 sm:px-6 py-5">
+          <div className="w-full">{children}</div>
+        </main>
+
+        <footer className="px-4 sm:px-6 py-2.5 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+          <span>
+            © {CURRENT_YEAR} New Utkal Finance Ltd. • Core Banking Operations
+          </span>
+          <span className="font-mono text-slate-400">
+            Audit-Logged Session
+          </span>
+        </footer>
+      </div>
     </div>
   );
 }

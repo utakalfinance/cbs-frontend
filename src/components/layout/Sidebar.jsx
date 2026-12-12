@@ -1,0 +1,209 @@
+import { Link, useLocation } from "react-router-dom";
+import {
+  ArrowLeftRight,
+  Banknote,
+  Building,
+  ClipboardCheck,
+  ClipboardList,
+  HandCoins,
+  Home,
+  PiggyBank,
+  Settings,
+  ShieldCheck,
+  UserCheck,
+  UserCog,
+  Users,
+  Wallet,
+  ArrowUpFromLine,
+  X,
+} from "lucide-react";
+import { NAV_GROUPS, navigation } from "../../config/navigation";
+import usePermission from "../../hooks/usePermission";
+import BrandMark from "../common/BrandMark";
+
+const ITEM_ICONS = {
+  home: Home,
+  users: Users,
+  members: UserCheck,
+  wallet: Wallet,
+  transactions: ArrowLeftRight,
+  approvals: ClipboardCheck,
+  deposits: Banknote,
+  withdrawals: ArrowUpFromLine,
+  daily_collections: ClipboardList,
+  term_deposits: PiggyBank,
+  loans: HandCoins,
+  employees: UserCog,
+  branches: Building,
+  audit: ShieldCheck,
+  settings: Settings,
+};
+
+export default function Sidebar({
+  user,
+  collapsed = false,
+  mobileOpen = false,
+  onCloseMobile,
+}) {
+  const { can } = usePermission();
+  const location = useLocation();
+
+  const visibleItems = navigation.filter((item) => can(item.permission));
+
+  const groups = NAV_GROUPS.map((group) => ({
+    group,
+    items: visibleItems.filter((item) => item.group === group),
+  })).filter((g) => g.items.length > 0);
+
+  const isActive = (path) => {
+    if (path === "/dashboard") {
+      return (
+        location.pathname === "/dashboard" ||
+        location.pathname === "/dashboard/"
+      );
+    }
+    return location.pathname.startsWith(path);
+  };
+
+  const branchLabel = user?.branchCode
+    ? `Branch ${user.branchCode}`
+    : ["super_admin", "auditor"].includes(user?.role)
+      ? "Head Office"
+      : "Unassigned";
+
+  const renderNavContent = (isCollapsed) => (
+    <div className="flex h-full flex-col bg-[#0B192C] text-slate-300 select-none">
+      {/* Institution Header */}
+      <div
+        className={`flex h-14 shrink-0 items-center border-b border-slate-800/80 ${
+          isCollapsed ? "justify-center px-2" : "justify-between px-4"
+        }`}
+      >
+        <Link
+          to="/dashboard"
+          onClick={onCloseMobile}
+          className="flex items-center gap-2.5 min-w-0 hover:opacity-95"
+        >
+          <BrandMark className="h-8 w-8 rounded-md border-slate-700" />
+          {!isCollapsed && (
+            <div className="min-w-0 leading-tight">
+              <p className="text-[13px] font-semibold text-white truncate">
+                New Utkal Finance
+              </p>
+              <p className="text-[10px] font-medium uppercase tracking-wider text-slate-400">
+                Core Banking System
+              </p>
+            </div>
+          )}
+        </Link>
+
+        {mobileOpen && (
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            aria-label="Close navigation menu"
+            className="lg:hidden rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
+          >
+            <X size={18} />
+          </button>
+        )}
+      </div>
+
+      {/* Grouped Navigation */}
+      <nav
+        aria-label="Core Banking Navigation"
+        className="cbs-scroll flex-1 overflow-y-auto px-2.5 py-3 space-y-4"
+      >
+        {groups.map(({ group, items }) => (
+          <div key={group}>
+            {!isCollapsed && (
+              <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400/80">
+                {group}
+              </p>
+            )}
+            <ul className="space-y-0.5">
+              {items.map((item) => {
+                const Icon = ITEM_ICONS[item.icon] || Home;
+                const active = isActive(item.path);
+                return (
+                  <li key={item.path}>
+                    <Link
+                      to={item.path}
+                      onClick={onCloseMobile}
+                      title={isCollapsed ? item.title : undefined}
+                      className={`group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                        isCollapsed ? "justify-center" : ""
+                      } ${
+                        active
+                          ? "bg-[#1B365D] text-white"
+                          : "text-slate-300 hover:bg-[#132642] hover:text-white"
+                      }`}
+                    >
+                      {active && (
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-blue-400" />
+                      )}
+                      <Icon
+                        size={16}
+                        className={`shrink-0 ${
+                          active
+                            ? "text-blue-300"
+                            : "text-slate-400 group-hover:text-slate-200"
+                        }`}
+                      />
+                      {!isCollapsed && (
+                        <span className="truncate">{item.title}</span>
+                      )}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      {/* Operational Scope Footer */}
+      {!isCollapsed && (
+        <div className="shrink-0 border-t border-slate-800/80 px-4 py-3 text-[11px] text-slate-400">
+          <div className="flex items-center justify-between gap-2">
+            <span className="truncate font-medium text-slate-300">
+              {branchLabel}
+            </span>
+            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300 uppercase">
+              CBS
+            </span>
+          </div>
+          <p className="mt-0.5 capitalize text-slate-500 truncate">
+            {user?.role ? user.role.replaceAll("_", " ") : "Staff Session"}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Fixed Rail */}
+      <aside
+        className={`hidden lg:block shrink-0 border-r border-slate-800 transition-all duration-200 ${
+          collapsed ? "w-16" : "w-60"
+        }`}
+      >
+        <div className="sticky top-0 h-screen">{renderNavContent(collapsed)}</div>
+      </aside>
+
+      {/* Mobile / Tablet Slide-Over Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div
+            className="fixed inset-0 bg-slate-900/50"
+            onClick={onCloseMobile}
+          />
+          <aside className="relative z-10 w-64 max-w-[80vw] h-full shadow-xl">
+            {renderNavContent(false)}
+          </aside>
+        </div>
+      )}
+    </>
+  );
+}

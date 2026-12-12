@@ -1,4 +1,5 @@
 import { Printer, X } from "lucide-react";
+import BrandMark from "../common/BrandMark";
 import {
   formatINR,
   formatNumericDate as formatDate,
@@ -30,17 +31,20 @@ export function LoanKfsView({ loan, onClose }) {
       className="rounded-xl border border-slate-200 bg-white p-5 shadow-2xs space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-900">
-            Utkal Finance • Core Banking System
-          </p>
-          <h3 className="text-base font-bold text-gray-900">
-            Key Fact Statement (KFS) &amp; Sanction Summary
-          </h3>
-          <p className="font-mono text-xs text-slate-500">
-            Loan #{loan.loanNumber} • Generated{" "}
-            {formatDate(loan.disbursedAt || loan.approvedAt || loan.createdAt)}
-          </p>
+        <div className="flex items-center gap-3">
+          <BrandMark className="h-10 w-10 rounded-lg" />
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-900">
+              Utkal Finance • Core Banking System
+            </p>
+            <h3 className="text-base font-bold text-gray-900">
+              Key Fact Statement (KFS) &amp; Sanction Summary
+            </h3>
+            <p className="font-mono text-xs text-slate-500">
+              Loan #{loan.loanNumber} • Generated{" "}
+              {formatDate(loan.disbursedAt || loan.approvedAt || loan.createdAt)}
+            </p>
+          </div>
         </div>
 
         <div className="no-print flex items-center gap-2">
@@ -161,16 +165,19 @@ export function LoanNocView({ loan, onClose }) {
       className="rounded-xl border border-emerald-200 bg-white p-5 shadow-2xs space-y-4"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
-            Utkal Finance • Loan Closure Certificate
-          </p>
-          <h3 className="text-base font-bold text-gray-900">
-            No Objection &amp; No Dues Certificate (NOC)
-          </h3>
-          <p className="font-mono text-xs text-slate-500">
-            Ref: NOC-{loan.loanNumber} • Closed on {formatDate(loan.closedAt)}
-          </p>
+        <div className="flex items-center gap-3">
+          <BrandMark className="h-10 w-10 rounded-lg" />
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-700">
+              Utkal Finance • Loan Closure Certificate
+            </p>
+            <h3 className="text-base font-bold text-gray-900">
+              No Objection &amp; No Dues Certificate (NOC)
+            </h3>
+            <p className="font-mono text-xs text-slate-500">
+              Ref: NOC-{loan.loanNumber} • Closed on {formatDate(loan.closedAt)}
+            </p>
+          </div>
         </div>
 
         <div className="no-print flex items-center gap-2">

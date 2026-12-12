@@ -14,9 +14,11 @@ import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
 import LoanApplicationForm from "../components/loans/LoanApplicationForm";
 import LoanDetails from "../components/loans/LoanDetails";
-import LoanModal from "../components/loans/LoanModal";
+import PageHeader from "../components/common/PageHeader";
+import Pagination from "../components/common/Pagination";
+import SideDrawer from "../components/common/SideDrawer";
+import StatusBadge from "../components/common/StatusBadge";
 import { formatINR } from "../utils/formatters";
-import { DOT_STATUS_STYLES as STATUS_STYLE } from "../utils/statusStyles";
 
 const FREQUENCY_LABEL = {
   monthly: "Monthly",
@@ -227,39 +229,37 @@ export default function Loans() {
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Loan Management</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Personal (Monthly), Group (Daily / Weekly / 15 Days), and Business (Daily / Weekly / 15 Days) loans with dynamic interest rates.
-          </p>
-        </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Loan Management"
+        subtitle="Personal (Monthly), Group (Daily / Weekly / 15 Days), and Business (Daily / Weekly / 15 Days) loans with dynamic interest rates."
+        actions={
+          <>
+            {canApprove && (
+              <button
+                type="button"
+                onClick={handleRunLoanEod}
+                disabled={runningEod}
+                className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50 transition-colors"
+              >
+                <Clock size={14} />
+                {runningEod ? "Running EOD..." : "Run Loan EOD"}
+              </button>
+            )}
 
-        <div className="flex flex-wrap gap-2">
-          {canApprove && (
-            <button
-              type="button"
-              onClick={handleRunLoanEod}
-              disabled={runningEod}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50 transition-colors"
-            >
-              <Clock size={16} />
-              {runningEod ? "Running EOD..." : "Run Loan EOD"}
-            </button>
-          )}
-
-          {canApply && (
-            <button
-              onClick={() => setShowApply(true)}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800 shadow-2xs transition-colors"
-            >
-              <Plus size={18} />
-              Apply for Loan
-            </button>
-          )}
-        </div>
-      </div>
+            {canApply && (
+              <button
+                type="button"
+                onClick={() => setShowApply(true)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800 transition-colors"
+              >
+                <Plus size={15} />
+                Apply for Loan
+              </button>
+            )}
+          </>
+        }
+      />
 
       <>
           {message && (
@@ -425,15 +425,12 @@ export default function Loans() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {loans.map((l) => {
-                      const statusStyle =
-                        STATUS_STYLE[l.status] || STATUS_STYLE.closed;
-                      return (
+                    {loans.map((l) => (
                         <tr
                           key={l._id}
                           className="hover:bg-slate-50/80 transition-colors"
                         >
-                          <td className="px-4 py-3.5 align-top">
+                          <td className="px-4 py-2.5 align-top">
                             <button
                               type="button"
                               onClick={() => setSelectedLoan(l)}
@@ -442,18 +439,18 @@ export default function Loans() {
                               {l.loanNumber}
                             </button>
                           </td>
-                          <td className="px-4 py-3.5 align-top">
-                            <p className="font-medium text-gray-900">
+                          <td className="px-4 py-2.5 align-top">
+                            <p className="font-medium text-slate-900">
                               {l.customer?.fullName || "-"}
                             </p>
                             {l.customer?.customerCode && (
-                              <p className="mt-0.5 font-mono text-xs text-slate-500 tabular-nums">
+                              <p className="mt-0.5 font-mono text-[11px] text-slate-500 tabular-nums">
                                 {l.customer.customerCode}
                               </p>
                             )}
                           </td>
-                          <td className="px-4 py-3.5 align-top capitalize text-slate-700">
-                            <p className="font-medium text-gray-900">
+                          <td className="px-4 py-2.5 align-top capitalize text-slate-700">
+                            <p className="font-medium text-slate-900">
                               {l.loanType}
                             </p>
                             <p className="text-[11px] text-slate-500">
@@ -469,25 +466,18 @@ export default function Loans() {
                                 </p>
                               )}
                           </td>
-                          <td className="px-4 py-3.5 align-top text-right font-mono font-medium text-gray-900 tabular-nums">
+                          <td className="px-4 py-2.5 align-top text-right font-mono font-medium text-slate-900 tabular-nums">
                             {formatINR(l.principalAmount)}
                           </td>
-                          <td className="px-4 py-3.5 align-top text-right font-mono text-slate-700 tabular-nums">
+                          <td className="px-4 py-2.5 align-top text-right font-mono text-slate-700 tabular-nums">
                             {formatINR(l.emiAmount)}
                           </td>
-                          <td className="px-4 py-3.5 align-top text-right font-mono font-semibold text-blue-900 tabular-nums">
+                          <td className="px-4 py-2.5 align-top text-right font-mono font-semibold text-blue-900 tabular-nums">
                             {formatINR(l.outstandingPrincipal)}
                           </td>
-                          <td className="px-4 py-3.5 align-top">
+                          <td className="px-4 py-2.5 align-top">
                             <div className="flex flex-col items-start gap-1">
-                              <span
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium capitalize ${statusStyle.pill}`}
-                              >
-                                <span
-                                  className={`h-1.5 w-1.5 rounded-full ${statusStyle.dot}`}
-                                />
-                                {l.status}
-                              </span>
+                              <StatusBadge status={l.status} />
                               <div className="flex flex-wrap items-center gap-1">
                                 {l.status === "disbursed" &&
                                   l.assetClassification &&
@@ -511,68 +501,38 @@ export default function Loans() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5 align-top text-right">
+                          <td className="px-4 py-2.5 align-top text-right">
                             <button
                               type="button"
                               onClick={() => setSelectedLoan(l)}
-                              className="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white p-1.5 text-blue-800 hover:bg-blue-50 hover:border-blue-200 transition-colors"
+                              className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-900 hover:bg-blue-50 hover:border-blue-200 transition-colors"
                               title="Manage loan & EMIs"
                             >
-                              <Eye size={15} />
+                              <Eye size={13} />
+                              View
                             </button>
                           </td>
                         </tr>
-                      );
-                    })}
+                    ))}
                   </tbody>
                 </table>
               </div>
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 px-4 py-3.5">
-              <p className="text-xs sm:text-sm text-slate-500">
-                Showing{" "}
-                <span className="font-medium text-slate-700 tabular-nums">
-                  {loans.length}
-                </span>{" "}
-                of{" "}
-                <span className="font-medium text-slate-700 tabular-nums">
-                  {pagination.total ?? 0}
-                </span>{" "}
-                loans • Page{" "}
-                <span className="font-medium text-slate-700 tabular-nums">
-                  {pagination.page ?? 1}
-                </span>{" "}
-                of{" "}
-                <span className="font-medium text-slate-700 tabular-nums">
-                  {pagination.totalPages ?? 1}
-                </span>
-              </p>
-
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  disabled={pagination.page <= 1 || loading}
-                  onClick={() => fetchLoans(pagination.page - 1)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  Previous
-                </button>
-                <button
-                  type="button"
-                  disabled={pagination.page >= pagination.totalPages || loading}
-                  onClick={() => fetchLoans(pagination.page + 1)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-slate-50 disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <Pagination
+              embedded
+              page={pagination.page ?? 1}
+              totalPages={pagination.totalPages ?? 1}
+              total={pagination.total ?? 0}
+              label="loans"
+              disabled={loading}
+              onPageChange={fetchLoans}
+            />
           </div>
         </>
 
       {showApply && (
-        <LoanModal
+        <SideDrawer
           maxWidth="max-w-3xl"
           title="New Loan Application"
           subtitle="Select borrower, configure loan terms, and verify live FOIR eligibility."
@@ -585,11 +545,11 @@ export default function Loans() {
               fetchLoans(1);
             }}
           />
-        </LoanModal>
+        </SideDrawer>
       )}
 
       {selectedLoan && (
-        <LoanModal
+        <SideDrawer
           maxWidth="max-w-4xl"
           title="Loan Management & EMIs"
           subtitle={`${selectedLoan.loanNumber}${selectedLoan.customer?.fullName ? ` • ${selectedLoan.customer.fullName}` : ""}`}
@@ -603,7 +563,7 @@ export default function Loans() {
             }}
             onClose={() => setSelectedLoan(null)}
           />
-        </LoanModal>
+        </SideDrawer>
       )}
     </div>
   );

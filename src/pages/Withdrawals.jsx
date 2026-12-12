@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { Eye, Plus, RefreshCw, RotateCcw, Search, X } from "lucide-react";
+import { Eye, Plus, RefreshCw, RotateCcw, Search } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
 import WithdrawalForm from "../components/withdrawals/WithdrawalForm";
 import WithdrawalDetails from "../components/withdrawals/WithdrawalDetails";
+import PageHeader from "../components/common/PageHeader";
+import Pagination from "../components/common/Pagination";
 import SideDrawer from "../components/common/SideDrawer";
+import StatusBadge from "../components/common/StatusBadge";
 import {
   formatDateTime as formatDate,
   formatINR as formatAmount,
 } from "../utils/formatters";
-import { TRANSACTION_STATUS_STYLES as statusStyles } from "../utils/statusStyles";
 
 const INITIAL_FILTERS = {
   search: "",
@@ -127,39 +129,34 @@ export default function Withdrawals() {
   const hasActiveFilters = Object.values(filters).some(Boolean);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Withdrawal Management
-          </h1>
-          <p className="text-sm text-gray-500">
-            Process cash, cheque, and DD payouts with withdrawable balance, specimen signature & PAN controls.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            onClick={() => fetchWithdrawals(pagination.page, filters)}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50"
-          >
-            <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
-            Refresh
-          </button>
-
-          {canCreate && (
+    <div className="space-y-4">
+      <PageHeader
+        title="Withdrawal Management"
+        subtitle="Process cash, cheque, and DD payouts with withdrawable balance, specimen signature & PAN controls."
+        actions={
+          <>
             <button
               type="button"
-              onClick={() => setShowForm(true)}
-              className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+              onClick={() => fetchWithdrawals(pagination.page, filters)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              <Plus size={16} />
-              New Withdrawal
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+              Refresh
             </button>
-          )}
-        </div>
-      </div>
+
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => setShowForm(true)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+              >
+                <Plus size={15} />
+                New Withdrawal
+              </button>
+            )}
+          </>
+        }
+      />
 
       {/* Teller Operational KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
@@ -168,13 +165,15 @@ export default function Withdrawals() {
           onClick={() =>
             setFilters({ ...INITIAL_FILTERS, status: "pending" })
           }
-          className="text-left rounded-xl border border-gray-200 bg-white p-4 hover:border-blue-300 transition"
+          className="text-left rounded-lg border border-slate-200 bg-white p-4 hover:border-blue-900/40 transition"
         >
-          <p className="text-xs font-medium text-gray-500">Pending Approval</p>
-          <p className="mt-1 text-xl font-bold text-amber-700 tabular-nums">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Pending Approval
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-amber-700 tabular-nums">
             {summary.pendingCount}
           </p>
-          <p className="mt-1 text-[11px] text-gray-400">Click to filter pending</p>
+          <p className="mt-0.5 text-xs text-slate-500">Click to filter pending</p>
         </button>
 
         <button
@@ -186,29 +185,35 @@ export default function Withdrawals() {
               reversalStatus: "pending",
             })
           }
-          className="text-left rounded-xl border border-gray-200 bg-white p-4 hover:border-blue-300 transition"
+          className="text-left rounded-lg border border-slate-200 bg-white p-4 hover:border-blue-900/40 transition"
         >
-          <p className="text-xs font-medium text-gray-500">Pending Reversals</p>
-          <p className="mt-1 text-xl font-bold text-rose-700 tabular-nums">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Pending Reversals
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-red-700 tabular-nums">
             {summary.reversalPendingCount}
           </p>
-          <p className="mt-1 text-[11px] text-gray-400">Maker-checker reversal queue</p>
+          <p className="mt-0.5 text-xs text-slate-500">Maker-checker reversal queue</p>
         </button>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <p className="text-xs font-medium text-gray-500">Cash Disbursed Today</p>
-          <p className="mt-1 text-xl font-bold text-gray-900 tabular-nums">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Cash Disbursed Today
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-slate-900 tabular-nums">
             {formatAmount(summary.approvedTodayCashAmount)}
           </p>
-          <p className="mt-1 text-[11px] text-gray-400">Counter cash payout volume</p>
+          <p className="mt-0.5 text-xs text-slate-500">Counter cash payout volume</p>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-4">
-          <p className="text-xs font-medium text-gray-500">Total Payout Today</p>
-          <p className="mt-1 text-xl font-bold text-blue-900 tabular-nums">
+        <div className="rounded-lg border border-slate-200 bg-white p-4">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Total Payout Today
+          </p>
+          <p className="mt-1 font-mono text-[22px] font-semibold text-blue-900 tabular-nums">
             {formatAmount(summary.approvedTodayTotalAmount)}
           </p>
-          <p className="mt-1 text-[11px] text-gray-400">Cash, cheque & DD payouts</p>
+          <p className="mt-0.5 text-xs text-slate-500">Cash, cheque &amp; DD payouts</p>
         </div>
       </div>
 
@@ -310,26 +315,27 @@ export default function Withdrawals() {
       </div>
 
       {/* Withdrawals Table */}
-      <div className="overflow-x-auto rounded-xl border bg-white">
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
         {loading ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             Loading withdrawals...
           </div>
         ) : withdrawals.length === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             No withdrawal records found.
           </div>
         ) : (
-          <table className="w-full min-w-[1000px] text-left text-sm">
-            <thead className="bg-gray-50 text-xs uppercase tracking-wider text-gray-600">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[960px] text-left text-[13px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">Reference & Date</th>
-                <th className="px-4 py-3">Account & Customer</th>
-                <th className="px-4 py-3">Mode / Instrument</th>
-                <th className="px-4 py-3 text-right">Amount</th>
-                <th className="px-4 py-3">Receipt & Branch</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Action</th>
+                <th className="px-4 py-2.5">Reference &amp; Date</th>
+                <th className="px-4 py-2.5">Account &amp; Customer</th>
+                <th className="px-4 py-2.5">Mode / Instrument</th>
+                <th className="px-4 py-2.5 text-right">Amount</th>
+                <th className="px-4 py-2.5">Receipt &amp; Branch</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -419,36 +425,31 @@ export default function Withdrawals() {
                       </div>
                     </td>
 
-                    <td className="px-4 py-3">
-                      <div className="flex flex-col items-start gap-0.5">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-xs capitalize font-medium ${
-                            statusStyles[withdrawal.status] || ""
-                          }`}
-                        >
-                          {withdrawal.status}
-                        </span>
+                    <td className="px-4 py-2.5">
+                      <div className="flex flex-col items-start gap-1">
+                        <StatusBadge status={withdrawal.status} />
                         {withdrawal.status === "approved" &&
                           withdrawal.reversalStatus === "pending" && (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                              Reversal Pending
-                            </span>
+                            <StatusBadge
+                              tone="warning"
+                              label="Reversal Pending"
+                            />
                           )}
                       </div>
                     </td>
 
-                    <td className="px-4 py-3">
+                    <td className="px-4 py-2.5 text-right">
                       <button
                         type="button"
                         onClick={() => setSelectedWithdrawal(withdrawal)}
                         title="View withdrawal & approval actions"
-                        className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium ${
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium ${
                           needsReview
-                            ? "bg-green-50 text-green-700 border border-green-200 hover:bg-green-100"
-                            : "text-blue-700 hover:bg-blue-50"
+                            ? "border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                            : "border border-slate-200 bg-white text-blue-900 hover:bg-blue-50"
                         }`}
                       >
-                        <Eye size={15} />
+                        <Eye size={13} />
                         <span>{needsReview ? "Review / Approve" : "View"}</span>
                       </button>
                     </td>
@@ -457,34 +458,18 @@ export default function Withdrawals() {
               })}
             </tbody>
           </table>
-        )}
-      </div>
-
-      {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-gray-600">
-          <span>
-            Page {pagination.page} of {pagination.totalPages} ({pagination.total} total)
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={pagination.page <= 1}
-              onClick={() => fetchWithdrawals(pagination.page - 1, filters)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => fetchWithdrawals(pagination.page + 1, filters)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Next
-            </button>
           </div>
-        </div>
-      )}
+        )}
+        <Pagination
+          embedded
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          label="withdrawals"
+          disabled={loading}
+          onPageChange={(next) => fetchWithdrawals(next, filters)}
+        />
+      </div>
 
       {showForm && (
         <SideDrawer
@@ -493,7 +478,7 @@ export default function Withdrawals() {
           subtitle="Process cash, cheque, and DD payouts with withdrawable balance and maker-checker controls."
           onClose={() => setShowForm(false)}
         >
-          <div className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
+          <div className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
             <WithdrawalForm
               onCancel={() => setShowForm(false)}
               onSuccess={() => {
@@ -506,21 +491,13 @@ export default function Withdrawals() {
       )}
 
       {selectedWithdrawal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 overflow-y-auto">
-          <div className="w-full max-w-2xl rounded-xl bg-white p-6 shadow-xl">
-            <div className="no-print mb-4 flex items-center justify-between border-b pb-3">
-              <h2 className="text-lg font-semibold text-gray-900">
-                Withdrawal Details
-              </h2>
-              <button
-                type="button"
-                onClick={() => setSelectedWithdrawal(null)}
-                className="rounded-lg p-1 hover:bg-gray-100"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
+        <SideDrawer
+          maxWidth="max-w-3xl"
+          title="Withdrawal Details"
+          subtitle={`${selectedWithdrawal.withdrawalReference || "Withdrawal"}${selectedWithdrawal.customer?.fullName ? ` • ${selectedWithdrawal.customer.fullName}` : ""}`}
+          onClose={() => setSelectedWithdrawal(null)}
+        >
+          <div className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
             <WithdrawalDetails
               withdrawal={selectedWithdrawal}
               onUpdated={(updated) => {
@@ -530,7 +507,7 @@ export default function Withdrawals() {
               onClose={() => setSelectedWithdrawal(null)}
             />
           </div>
-        </div>
+        </SideDrawer>
       )}
     </div>
   );

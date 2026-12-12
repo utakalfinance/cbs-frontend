@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, RefreshCw } from "lucide-react";
 import MemberDetailsDrawer from "../components/members/MemberDetailsDrawer";
 import MembersTable from "../components/members/MembersTable";
 import MemberSummaryCards from "../components/members/MemberSummaryCards";
+import PageHeader from "../components/common/PageHeader";
 import usePermission from "../hooks/usePermission";
 import api from "../lib/api";
 
@@ -22,6 +23,7 @@ export default function Members() {
 
   const [loading, setLoading] = useState(true);
   const [syncingAll, setSyncingAll] = useState(false);
+  const [syncingBulk, setSyncingBulk] = useState(false);
   const [syncingMemberId, setSyncingMemberId] = useState("");
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -149,6 +151,35 @@ export default function Members() {
     }
   };
 
+  const handleSyncSelected = async (selectedMembers) => {
+    if (!selectedMembers?.length) return;
+    setSyncingBulk(true);
+    setError("");
+    setMessage("");
+    let ok = 0;
+    let fail = 0;
+    for (const m of selectedMembers) {
+      const targetId = m?._id || m?.memberId;
+      if (!targetId) continue;
+      try {
+        await api.post(`/members/${targetId}/sync`);
+        ok += 1;
+      } catch {
+        fail += 1;
+      }
+    }
+    if (ok > 0) {
+      setMessage(
+        `Synced ${ok} selected member(s) to CBS.${fail > 0 ? ` ${fail} failed.` : ""}`
+      );
+    }
+    if (fail > 0 && ok === 0) {
+      setError("Failed to sync selected members.");
+    }
+    await fetchMembers();
+    setSyncingBulk(false);
+  };
+
   const hasActiveFilters = Boolean(
     searchInput || status || syncStatus || credentialsEmailStatus
   );
@@ -164,40 +195,38 @@ export default function Members() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Utkal Website Members
-          </h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Approved ₹200-paid members from the shared Utkal Finance database and their CBS onboarding status.
-          </p>
-        </div>
-
-        {canSync && (
-          <button
-            type="button"
-            disabled={syncingAll}
-            onClick={handleSyncAll}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
-          >
-            <RefreshCw size={16} className={syncingAll ? "animate-spin" : ""} />
-            {syncingAll ? "Syncing Members..." : "Sync Members Now"}
-          </button>
-        )}
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Website Members"
+        subtitle="Approved ₹200-paid members from the shared Utkal Finance database and their CBS onboarding status."
+        actions={
+          canSync && (
+            <button
+              type="button"
+              disabled={syncingAll}
+              onClick={handleSyncAll}
+              className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+            >
+              <RefreshCw
+                size={14}
+                className={syncingAll ? "animate-spin" : ""}
+              />
+              {syncingAll ? "Syncing Members..." : "Sync All Eligible"}
+            </button>
+          )
+        }
+      />
 
       {message && (
-        <div className="flex items-center gap-2 rounded-lg bg-emerald-50 border border-emerald-200 p-3 text-sm text-emerald-700">
-          <CheckCircle2 size={16} className="shrink-0" />
+        <div className="flex items-center gap-2 rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700">
+          <CheckCircle2 size={15} className="shrink-0" />
           <span>{message}</span>
         </div>
       )}
 
       {error && (
-        <div className="flex items-center gap-2 rounded-lg bg-red-50 border border-red-200 p-3 text-sm text-red-700">
-          <AlertCircle size={16} className="shrink-0" />
+        <div className="flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
+          <AlertCircle size={15} className="shrink-0" />
           <span>{error}</span>
         </div>
       )}
@@ -234,6 +263,7 @@ export default function Members() {
         loading={loading}
         canSync={canSync}
         syncingMemberId={syncingMemberId}
+        syncingBulk={syncingBulk}
         searchInput={searchInput}
         onSearchInputChange={setSearchInput}
         syncStatus={syncStatus}
@@ -264,6 +294,7 @@ export default function Members() {
         }}
         onViewMember={handleViewMember}
         onSyncSingle={handleSyncSingle}
+        onSyncSelected={handleSyncSelected}
       />
 
       {selectedMember && (

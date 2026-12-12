@@ -88,6 +88,8 @@ export const buildUpcomingDues = ({ loans, termDeposits, nowTimestamp }) => {
         items.push({
           id: `loan-${loan._id}-${nextEmi.installmentNumber}`,
           kind: "Loan EMI",
+          subtitle: `EMI #${nextEmi.installmentNumber}`,
+          refCode: loan.loanNumber,
           title: `${loan.loanNumber} • EMI #${nextEmi.installmentNumber}`,
           dueDate: nextEmi.dueDate,
           amount: (nextEmi.emiPaise || loan.emiPaise || 0) / 100,
@@ -104,6 +106,8 @@ export const buildUpcomingDues = ({ loans, termDeposits, nowTimestamp }) => {
         items.push({
           id: `rd-${rd._id}-${nextInst.installmentNumber}`,
           kind: "RD Installment",
+          subtitle: `Installment #${nextInst.installmentNumber}`,
+          refCode: rd.rdNumber,
           title: `${rd.rdNumber} • Installment #${nextInst.installmentNumber}`,
           dueDate: nextInst.dueDate,
           amount: (nextInst.amountPaise || rd.monthlyInstallmentPaise || 0) / 100,
@@ -120,6 +124,8 @@ export const buildUpcomingDues = ({ loans, termDeposits, nowTimestamp }) => {
       items.push({
         id: `fd-${fd._id}`,
         kind: "FD Maturity",
+        subtitle: `${fd.interestRate}% p.a.`,
+        refCode: fd.fdNumber,
         title: `${fd.fdNumber} • ${fd.interestRate}% p.a.`,
         dueDate: fd.maturityDate,
         amount: (fd.maturityAmountPaise || 0) / 100,

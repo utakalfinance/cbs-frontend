@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, Check, CheckCircle, Copy, Lock, Printer } from "lucide-react";
 import api from "../../lib/api";
 import usePermission from "../../hooks/usePermission";
+import BrandMark from "../common/BrandMark";
 import { formatDate, formatINR } from "../../utils/formatters";
 
 const FD_PREMATURE_PENALTY_RATE = 1.0;
@@ -249,22 +250,25 @@ export default function RDDetails({ rd, onUpdated, onClose }) {
         className="rounded-xl border border-gray-200 bg-gray-50/70 p-4 space-y-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">
-                Utkal Finance — Recurring Deposit Certificate
-              </p>
-              <span
-                className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusInfo.badge}`}
-              >
-                {statusInfo.label}
-              </span>
-            </div>
-            <div className="mt-1 flex items-center gap-1">
-              <p className="text-sm font-mono font-medium text-gray-700">
-                {rd.rdNumber}
-              </p>
-              <CopyButton value={rd.rdNumber} />
+          <div className="flex items-center gap-3">
+            <BrandMark className="h-10 w-10 rounded-lg" />
+            <div>
+              <div className="flex items-center gap-2">
+                <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">
+                  Utkal Finance — Recurring Deposit Certificate
+                </p>
+                <span
+                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusInfo.badge}`}
+                >
+                  {statusInfo.label}
+                </span>
+              </div>
+              <div className="mt-1 flex items-center gap-1">
+                <p className="text-sm font-mono font-medium text-gray-700">
+                  {rd.rdNumber}
+                </p>
+                <CopyButton value={rd.rdNumber} />
+              </div>
             </div>
           </div>
 
@@ -384,7 +388,7 @@ export default function RDDetails({ rd, onUpdated, onClose }) {
                       onClick={() =>
                         handlePayInstallment(inst.installmentNumber)
                       }
-                      className="flex items-center gap-1 rounded bg-blue-700 px-2.5 py-1 text-white hover:bg-blue-800 disabled:opacity-50"
+                      className="flex items-center gap-1 rounded bg-blue-900 px-2.5 py-1 text-white hover:bg-blue-800 disabled:opacity-50"
                     >
                       <CheckCircle size={12} />
                       Pay

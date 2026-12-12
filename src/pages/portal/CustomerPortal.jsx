@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Building2,
-  ChevronRight,
   ClipboardList,
   CreditCard,
   Home,
@@ -12,6 +11,7 @@ import {
 } from "lucide-react";
 import api from "../../lib/api";
 import { useAuth } from "../../hooks/useAuth";
+import BrandMark from "../../components/common/BrandMark";
 import DailyCollections from "../DailyCollections";
 import PortalOverviewTab from "./components/PortalOverviewTab";
 import PortalProductsTab from "./components/PortalProductsTab";
@@ -187,23 +187,21 @@ export default function CustomerPortal() {
   return (
     <div className="min-h-screen flex flex-col bg-[#F4F6F9] text-slate-900">
       {/* Slim Institutional Top Bar */}
-      <header className="sticky top-0 z-30 h-14 bg-white border-b border-slate-200">
-        <div className="max-w-7xl mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded bg-[#0F2942] text-white flex items-center justify-center font-bold text-xs tracking-wide">
-              UF
-            </div>
-            <div className="leading-tight">
-              <p className="font-semibold text-sm text-slate-900">
-                Utkal Finance
+      <header className="print:hidden sticky top-0 z-30 h-14 bg-white border-b border-slate-200">
+        <div className="max-w-[1360px] mx-auto h-full px-4 md:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <BrandMark className="h-9 w-9 rounded-lg shrink-0" />
+            <div className="leading-tight min-w-0">
+              <p className="font-semibold text-sm text-slate-900 truncate">
+                New Utkal Finance Ltd.
               </p>
               <p className="text-[11px] text-slate-500">Personal NetBanking</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3 md:gap-4 text-xs">
+          <div className="flex items-center gap-2.5 md:gap-3.5 text-xs">
             {lastLoginValue && (
-              <span className="hidden lg:inline text-slate-500">
+              <span className="hidden xl:inline text-slate-500 whitespace-nowrap">
                 Last login: {formatDateTime(lastLoginValue)}
               </span>
             )}
@@ -213,7 +211,7 @@ export default function CustomerPortal() {
               onClick={handleManualRefresh}
               disabled={refreshing}
               title="Refresh account data"
-              className="rounded border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800 disabled:opacity-50"
+              className="rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-800 disabled:opacity-50 transition-colors"
             >
               <RefreshCw
                 size={14}
@@ -221,15 +219,28 @@ export default function CustomerPortal() {
               />
             </button>
 
-            <div className="hidden sm:flex items-center gap-1.5 text-slate-700 font-medium">
-              <UserRound size={14} className="text-[#0F2942]" />
-              <span>{overview?.customer?.fullName || user?.name}</span>
+            <div className="hidden sm:flex items-center gap-2 border-l border-slate-200 pl-3">
+              <div className="text-right leading-tight">
+                <p className="font-medium text-slate-800 whitespace-nowrap">
+                  {overview?.customer?.fullName || user?.name}
+                </p>
+                <p className="font-mono text-[10px] text-slate-500 whitespace-nowrap">
+                  {overview?.customer?.customerCode
+                    ? `CIF ${overview.customer.customerCode}`
+                    : ""}
+                  {isAssociate && user?.associateMemberId
+                    ? ` • Associate ${user.associateMemberId}`
+                    : isAssociate
+                      ? " • Associate"
+                      : ""}
+                </p>
+              </div>
             </div>
 
             <button
               type="button"
               onClick={logout}
-              className="flex items-center gap-1.5 rounded border border-slate-200 px-2.5 py-1.5 font-medium text-slate-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition"
+              className="flex items-center gap-1.5 rounded-md border border-slate-200 px-2.5 py-1.5 font-medium text-slate-700 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 transition-colors whitespace-nowrap"
             >
               <LogOut size={13} />
               <span>Logout</span>
@@ -238,101 +249,61 @@ export default function CustomerPortal() {
         </div>
       </header>
 
-      {/* Mobile / Tablet Underline Tabs */}
-      <nav className="lg:hidden bg-white border-b border-slate-200 overflow-x-auto">
-        <div className="max-w-7xl mx-auto px-4 flex items-center gap-1">
-          {TABS.map(({ id, label, icon: Icon }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setActiveTab(id)}
-                className={`-mb-px flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-3 text-xs font-medium transition ${
-                  active
-                    ? "border-[#0F2942] text-[#0F2942] font-semibold"
-                    : "border-transparent text-slate-500 hover:text-slate-900"
-                }`}
-              >
-                <Icon size={14} />
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
-
-      <div className="flex-1 max-w-7xl w-full mx-auto px-4 md:px-6 py-6 flex gap-6">
-        {/* Desktop Institutional Left Sidebar */}
-        <aside className="hidden lg:flex w-60 shrink-0 flex-col gap-4">
-          <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
-            <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-3">
-              <p className="text-xs font-medium text-slate-500">Signed in as</p>
-              <p className="mt-0.5 text-sm font-semibold text-slate-900 truncate">
-                {overview?.customer?.fullName || user?.name}
-              </p>
-              {overview?.customer?.customerCode && (
-                <p className="mt-0.5 font-mono text-[11px] text-slate-500">
-                  CIF {overview.customer.customerCode}
-                </p>
-              )}
-              {isAssociate && (
-                <span className="mt-1.5 inline-block rounded-full border border-blue-200 bg-blue-50 px-2 py-0.5 text-[10px] font-semibold text-blue-900">
-                  Associate Member
-                  {user?.associateMemberId ? ` • ${user.associateMemberId}` : ""}
-                </span>
-              )}
-            </div>
-
-            <nav className="p-2 space-y-0.5">
-              {TABS.map(({ id, label, icon: Icon }) => {
-                const active = activeTab === id;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    onClick={() => setActiveTab(id)}
-                    className={`w-full flex items-center justify-between rounded-md px-3 py-2.5 text-xs font-medium transition ${
-                      active
-                        ? "bg-[#0F2942] text-white"
-                        : "text-slate-700 hover:bg-slate-100"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Icon size={15} />
-                      {label}
-                    </span>
-                    {active && <ChevronRight size={14} />}
-                  </button>
-                );
-              })}
-            </nav>
+      {/* Dark Navy NetBanking Primary Navigation Bar */}
+      <nav
+        aria-label="Customer Portal Navigation"
+        className="print:hidden sticky top-14 z-20 bg-[#0B192C] text-slate-300 border-b border-slate-800"
+      >
+        <div className="max-w-[1360px] mx-auto px-4 md:px-6 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-1 overflow-x-auto cbs-scroll">
+            {TABS.map(({ id, label, icon: Icon }) => {
+              const active = activeTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setActiveTab(id)}
+                  className={`flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-3 text-xs font-medium whitespace-nowrap transition-colors ${
+                    active
+                      ? "border-white bg-white/10 text-white font-semibold"
+                      : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"
+                  }`}
+                >
+                  <Icon size={14} className={active ? "text-white" : "text-slate-400"} />
+                  <span>{label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {homeBranch && (
-            <div className="rounded-lg border border-slate-200 bg-white p-4 space-y-2 text-xs">
-              <p className="font-semibold text-slate-800 flex items-center gap-1.5">
-                <Building2 size={14} className="text-[#0F2942]" />
-                Home Branch
-              </p>
-              <p className="text-slate-700 font-medium">
-                {homeBranch.branchName}
-              </p>
+            <div className="hidden lg:flex items-center gap-3 shrink-0 text-[11px] text-slate-300">
+              <span className="inline-flex items-center gap-1.5">
+                <Building2 size={13} className="text-slate-400" />
+                <span className="text-slate-400">Branch:</span>
+                <span className="font-medium text-white">
+                  {homeBranch.branchName}
+                </span>
+              </span>
               {homeBranch.ifscCode && (
-                <div className="flex items-center justify-between text-slate-500">
-                  <span>IFSC</span>
-                  <span className="font-mono font-semibold text-slate-800 flex items-center gap-1">
-                    {homeBranch.ifscCode}
-                    <CopyButton value={homeBranch.ifscCode} />
-                  </span>
-                </div>
+                <span className="inline-flex items-center gap-1 border-l border-slate-700 pl-3 font-mono text-slate-200">
+                  <span className="font-sans text-slate-400">IFSC</span>
+                  <span>{homeBranch.ifscCode}</span>
+                  <CopyButton
+                    value={homeBranch.ifscCode}
+                    label="Copy IFSC"
+                    compact
+                  />
+                </span>
               )}
             </div>
           )}
-        </aside>
+        </div>
+      </nav>
 
-        {/* Main Content Workspace */}
-        <main className="flex-1 min-w-0 space-y-5">
+      {/* Main Content Workspace */}
+      <div className="flex-1 max-w-[1360px] w-full mx-auto px-4 md:px-6 py-5">
+        <main className="min-w-0 space-y-5">
           {error && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
               {error}
@@ -411,8 +382,8 @@ export default function CustomerPortal() {
         </main>
       </div>
 
-      <footer className="px-4 md:px-6 py-3 border-t border-slate-200 bg-white text-center text-xs text-slate-500">
-        © {currentYear} Utkal Finance NetBanking. All rights reserved.
+      <footer className="print:hidden px-4 md:px-6 py-3 border-t border-slate-200 bg-white text-center text-xs text-slate-500">
+        © {currentYear} New Utkal Finance Ltd. NetBanking. All rights reserved.
       </footer>
     </div>
   );

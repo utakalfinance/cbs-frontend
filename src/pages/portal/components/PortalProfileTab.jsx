@@ -20,7 +20,7 @@ export default function PortalProfileTab({
         <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
             <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-              <UserRound size={16} className="text-[#0F2942]" />
+              <UserRound size={16} className="text-blue-900" />
               Personal &amp; Contact Information
             </h2>
             <StatusBadge status={customer.status} />
@@ -36,7 +36,7 @@ export default function PortalProfileTab({
             <div>
               <p className="text-xs text-slate-500">Customer Code (CIF)</p>
               <div className="flex items-center gap-1">
-                <p className="font-mono text-xs sm:text-sm font-semibold text-[#0F2942]">
+                <p className="font-mono text-xs sm:text-sm font-semibold text-blue-900">
                   {customer.customerCode}
                 </p>
                 <CopyButton value={customer.customerCode} />
@@ -89,7 +89,7 @@ export default function PortalProfileTab({
 
         <div className="rounded-lg border border-slate-200 bg-white p-5 space-y-4">
           <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-200 pb-2.5 flex items-center gap-2">
-            <Building2 size={16} className="text-[#0F2942]" />
+            <Building2 size={16} className="text-blue-900" />
             Home Branch &amp; KYC Details
           </h2>
 
@@ -195,7 +195,7 @@ export default function PortalProfileTab({
         >
           <div>
             <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-200 pb-2.5 flex items-center gap-2">
-              <KeyRound size={16} className="text-[#0F2942]" />
+              <KeyRound size={16} className="text-blue-900" />
               Change NetBanking Password
             </h2>
             <p className="mt-2 text-xs text-slate-500">
@@ -268,7 +268,7 @@ export default function PortalProfileTab({
           <button
             type="submit"
             disabled={pwdSaving}
-            className="w-full rounded bg-[#0F2942] py-2.5 text-sm font-medium text-white hover:bg-[#17395B] disabled:opacity-50"
+            className="w-full rounded-md bg-blue-900 py-2.5 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
           >
             {pwdSaving ? "Updating Password..." : "Update Password"}
           </button>

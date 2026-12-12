@@ -67,10 +67,10 @@ export default function PortalOverviewTab({
           <p className="text-xs font-medium text-slate-500">
             Operative Balance
           </p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-[#0F2942]">
+          <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-blue-900">
             {formatINR(overview.summary?.totalBalance)}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             {pluralize(
               overview.summary?.operativeAccountCount ??
                 operativeAccounts.length,
@@ -83,13 +83,13 @@ export default function PortalOverviewTab({
           <p className="text-xs font-medium text-slate-500">
             Term Deposits (FD &amp; RD)
           </p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-slate-900">
+          <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-slate-900">
             {formatINR(
               overview.summary?.totalTermDeposit ??
                 overview.summary?.totalFdPrincipal
             )}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             {pluralize(overview.summary?.activeFdCount || 0, "FD")} •{" "}
             {pluralize(overview.summary?.activeRdCount || 0, "RD")}
           </p>
@@ -99,10 +99,10 @@ export default function PortalOverviewTab({
           <p className="text-xs font-medium text-slate-500">
             Loan Outstanding
           </p>
-          <p className="mt-1 text-xl font-bold tabular-nums text-amber-700">
+          <p className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-slate-900">
             {formatINR(overview.summary?.totalLoanOutstanding)}
           </p>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500">
             {pluralize(overview.summary?.activeLoanCount || 0, "active loan")}
           </p>
         </div>
@@ -132,12 +132,16 @@ export default function PortalOverviewTab({
                   <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-2.5">Account</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5 text-right">Withdrawable</th>
-                      <th className="px-4 py-2.5 text-right">
+                      <th className="px-4 py-2.5 whitespace-nowrap">Status</th>
+                      <th className="px-4 py-2.5 text-right whitespace-nowrap">
+                        Withdrawable
+                      </th>
+                      <th className="px-4 py-2.5 text-right whitespace-nowrap">
                         Available Balance
                       </th>
-                      <th className="px-4 py-2.5 text-right">Statement</th>
+                      <th className="px-4 py-2.5 text-right whitespace-nowrap">
+                        Statement
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -146,7 +150,7 @@ export default function PortalOverviewTab({
                       return (
                         <tr key={acc._id} className="hover:bg-slate-50/70">
                           <td className="px-4 py-3">
-                            <div className="flex items-center gap-1">
+                            <div className="flex items-center gap-1 whitespace-nowrap">
                               <span className="font-mono text-xs font-semibold text-slate-900">
                                 {isRevealed
                                   ? acc.accountNumber
@@ -168,7 +172,11 @@ export default function PortalOverviewTab({
                                   <Eye size={13} />
                                 )}
                               </button>
-                              <CopyButton value={acc.accountNumber} />
+                              <CopyButton
+                                value={acc.accountNumber}
+                                label="Copy account number"
+                                compact
+                              />
                             </div>
                             <p className="text-xs text-slate-500 mt-0.5 capitalize">
                               {acc.savingsProduct?.productName ||
@@ -178,20 +186,20 @@ export default function PortalOverviewTab({
                                 : ""}
                             </p>
                           </td>
-                          <td className="px-4 py-3">
+                          <td className="px-4 py-3 whitespace-nowrap">
                             <StatusBadge status={acc.status} />
                           </td>
-                          <td className="px-4 py-3 text-right text-xs tabular-nums text-slate-600">
+                          <td className="px-4 py-3 text-right text-xs tabular-nums text-slate-600 whitespace-nowrap">
                             {formatINR(acc.withdrawableBalance ?? acc.balance)}
                           </td>
-                          <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
+                          <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900 whitespace-nowrap">
                             {formatINR(acc.availableBalance ?? acc.balance)}
                           </td>
-                          <td className="px-4 py-3 text-right">
+                          <td className="px-4 py-3 text-right whitespace-nowrap">
                             <button
                               type="button"
                               onClick={() => onSelectAccountStatement(acc._id)}
-                              className="text-xs font-medium text-[#0F2942] hover:underline"
+                              className="text-xs font-medium text-blue-900 hover:underline"
                             >
                               View →
                             </button>
@@ -215,7 +223,7 @@ export default function PortalOverviewTab({
                 <button
                   type="button"
                   onClick={() => onNavigateTab("products")}
-                  className="text-xs font-medium text-[#0F2942] hover:underline"
+                  className="text-xs font-medium text-blue-900 hover:underline"
                 >
                   FD &amp; RD Details →
                 </button>
@@ -225,45 +233,72 @@ export default function PortalOverviewTab({
                   <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 border-b border-slate-200">
                     <tr>
                       <th className="px-4 py-2.5">Account</th>
-                      <th className="px-4 py-2.5">Type</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5 text-right">
+                      <th className="px-4 py-2.5 whitespace-nowrap">Type</th>
+                      <th className="px-4 py-2.5 whitespace-nowrap">Status</th>
+                      <th className="px-4 py-2.5 text-right whitespace-nowrap">
                         Deposited Balance
                       </th>
-                      <th className="px-4 py-2.5 text-right">Statement</th>
+                      <th className="px-4 py-2.5 text-right whitespace-nowrap">
+                        Statement
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {termDepositAccounts.map((acc) => (
-                      <tr key={acc._id} className="hover:bg-slate-50/70">
-                        <td className="px-4 py-2.5">
-                          <div className="flex items-center gap-1">
-                            <span className="font-mono text-xs font-medium text-slate-900">
-                              {acc.accountNumber}
-                            </span>
-                            <CopyButton value={acc.accountNumber} />
-                          </div>
-                        </td>
-                        <td className="px-4 py-2.5 text-xs capitalize text-slate-600">
-                          {acc.accountType?.replaceAll("_", " ")}
-                        </td>
-                        <td className="px-4 py-2.5">
-                          <StatusBadge status={acc.status} />
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900">
-                          {formatINR(acc.balance)}
-                        </td>
-                        <td className="px-4 py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => onSelectAccountStatement(acc._id)}
-                            className="text-xs font-medium text-[#0F2942] hover:underline"
-                          >
-                            View →
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
+                    {termDepositAccounts.map((acc) => {
+                      const isRevealed = Boolean(revealedAccounts[acc._id]);
+                      return (
+                        <tr key={acc._id} className="hover:bg-slate-50/70">
+                          <td className="px-4 py-2.5">
+                            <div className="flex items-center gap-1 whitespace-nowrap">
+                              <span className="font-mono text-xs font-semibold text-slate-900">
+                                {isRevealed
+                                  ? acc.accountNumber
+                                  : maskAccountNumber(acc.accountNumber)}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => onToggleAccountMask(acc._id)}
+                                title={
+                                  isRevealed
+                                    ? "Mask number"
+                                    : "Show full number"
+                                }
+                                className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                              >
+                                {isRevealed ? (
+                                  <EyeOff size={13} />
+                                ) : (
+                                  <Eye size={13} />
+                                )}
+                              </button>
+                              <CopyButton
+                                value={acc.accountNumber}
+                                label="Copy account number"
+                                compact
+                              />
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5 text-xs capitalize text-slate-600 whitespace-nowrap">
+                            {acc.accountType?.replaceAll("_", " ")}
+                          </td>
+                          <td className="px-4 py-2.5 whitespace-nowrap">
+                            <StatusBadge status={acc.status} />
+                          </td>
+                          <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900 whitespace-nowrap">
+                            {formatINR(acc.balance)}
+                          </td>
+                          <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => onSelectAccountStatement(acc._id)}
+                              className="text-xs font-medium text-blue-900 hover:underline"
+                            >
+                              View →
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -279,7 +314,7 @@ export default function PortalOverviewTab({
               <button
                 type="button"
                 onClick={() => onNavigateTab("accounts")}
-                className="text-xs font-medium text-[#0F2942] hover:underline"
+                className="text-xs font-medium text-blue-900 hover:underline"
               >
                 Full Passbook →
               </button>
@@ -315,8 +350,11 @@ export default function PortalOverviewTab({
                                 <StatusBadge status={item.status} />
                               )}
                           </div>
-                          <p className="text-[11px] text-slate-500 font-mono">
+                          <p className="mt-0.5 text-[11px] text-slate-500 font-mono">
                             A/C {maskAccountNumber(item.accountNumber)}
+                            {item.reference && item.reference !== "-"
+                              ? ` • Ref ${item.reference}`
+                              : ""}
                           </p>
                         </td>
                         <td
@@ -343,7 +381,7 @@ export default function PortalOverviewTab({
           <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
             <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
               <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
-                <CalendarClock size={15} className="text-[#0F2942]" />
+                <CalendarClock size={15} className="text-blue-900" />
                 Upcoming Dues &amp; Maturities
               </h2>
             </div>
@@ -360,14 +398,19 @@ export default function PortalOverviewTab({
                     className="px-4 py-3 flex items-start justify-between gap-3"
                   >
                     <div className="min-w-0">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#0F2942]">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-blue-900">
                           {item.kind}
                         </span>
+                        {item.subtitle && (
+                          <span className="text-[11px] font-medium text-slate-700">
+                            • {item.subtitle}
+                          </span>
+                        )}
                         {item.overdue && <StatusBadge status="overdue" />}
                       </div>
-                      <p className="mt-0.5 text-xs font-mono text-slate-700 truncate">
-                        {item.title}
+                      <p className="mt-0.5 text-[11px] font-mono text-slate-500 truncate">
+                        {item.refCode || item.title}
                       </p>
                       <p className="text-[11px] text-slate-500">
                         Due {formatDate(item.dueDate)}
@@ -395,7 +438,7 @@ export default function PortalOverviewTab({
                 className="w-full px-4 py-3 flex items-center justify-between text-slate-700 hover:bg-slate-50"
               >
                 <span className="flex items-center gap-2 font-medium">
-                  <FileText size={14} className="text-[#0F2942]" />
+                  <FileText size={14} className="text-blue-900" />
                   Download Account Statement
                 </span>
                 <ChevronRight size={14} className="text-slate-400" />
@@ -407,7 +450,7 @@ export default function PortalOverviewTab({
                 className="w-full px-4 py-3 flex items-center justify-between text-slate-700 hover:bg-slate-50"
               >
                 <span className="flex items-center gap-2 font-medium">
-                  <PiggyBank size={14} className="text-[#0F2942]" />
+                  <PiggyBank size={14} className="text-blue-900" />
                   RD Installments &amp; Loan Schedule
                 </span>
                 <ChevronRight size={14} className="text-slate-400" />
@@ -419,7 +462,7 @@ export default function PortalOverviewTab({
                 className="w-full px-4 py-3 flex items-center justify-between text-slate-700 hover:bg-slate-50"
               >
                 <span className="flex items-center gap-2 font-medium">
-                  <KeyRound size={14} className="text-[#0F2942]" />
+                  <KeyRound size={14} className="text-blue-900" />
                   Change Password &amp; KYC Info
                 </span>
                 <ChevronRight size={14} className="text-slate-400" />

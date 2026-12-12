@@ -7,12 +7,15 @@ import RDForm from "../components/termDeposits/RDForm";
 import FDDetails from "../components/termDeposits/FDDetails";
 import RDDetails from "../components/termDeposits/RDDetails";
 import TermDepositSchemeManager from "../components/termDeposits/TermDepositSchemeManager";
+import PageHeader from "../components/common/PageHeader";
+import Pagination from "../components/common/Pagination";
 import SideDrawer from "../components/common/SideDrawer";
+import StatusBadge from "../components/common/StatusBadge";
+import UnderlineTabs from "../components/common/UnderlineTabs";
 import {
   formatINR,
   formatNumericDate as formatDate,
 } from "../utils/formatters";
-import { TERM_DEPOSIT_STATUS_STYLES as statusStyles } from "../utils/statusStyles";
 
 export default function TermDeposits() {
   const { can } = usePermission();
@@ -95,82 +98,47 @@ export default function TermDeposits() {
   }, [tab, search, statusFilter]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Fixed & Recurring Deposits
-          </h1>
-          <p className="text-sm text-gray-500">
-            Manage FD & RD schemes, documented interest maturity, installment tracking, and closures.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => fetchItems(pagination.page)}
-            className="flex items-center gap-2 rounded-lg border bg-white px-4 py-2 text-sm hover:bg-gray-50"
-          >
-            <RefreshCw size={16} />
-            Refresh
-          </button>
-
-          {canCreate && tab !== "schemes" && (
+    <div className="space-y-4">
+      <PageHeader
+        title="Fixed & Recurring Deposits"
+        subtitle="Manage FD & RD schemes, documented interest maturity, installment tracking, and closures."
+        actions={
+          <>
             <button
-              onClick={() => setShowCreate(true)}
-              className="flex items-center gap-2 rounded-lg bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+              type="button"
+              onClick={() => fetchItems(pagination.page)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
             >
-              <Plus size={16} />
-              {tab === "fd" ? "Open Fixed Deposit" : "Open Recurring Deposit"}
+              <RefreshCw size={14} />
+              Refresh
             </button>
-          )}
-        </div>
-      </div>
 
-      <div className="flex gap-2 border-b border-gray-200 pb-2">
-        <button
-          type="button"
-          onClick={() => {
-            setStatusFilter("");
-            setTab("fd");
-          }}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            tab === "fd"
-              ? "bg-blue-900 text-white"
-              : "text-gray-600 hover:bg-gray-100"
-          }`}
-        >
-          Fixed Deposits (FD)
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setStatusFilter("");
-            setTab("rd");
-          }}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            tab === "rd"
-              ? "bg-blue-900 text-white"
-              : "text-gray-600 hover:bg-gray-100"
-          }`}
-        >
-          Recurring Deposits (RD)
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setStatusFilter("");
-            setTab("schemes");
-          }}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            tab === "schemes"
-              ? "bg-blue-900 text-white"
-              : "text-gray-600 hover:bg-gray-100"
-          }`}
-        >
-          Schemes &amp; Rates
-        </button>
-      </div>
+            {canCreate && tab !== "schemes" && (
+              <button
+                type="button"
+                onClick={() => setShowCreate(true)}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+              >
+                <Plus size={15} />
+                {tab === "fd" ? "Open Fixed Deposit" : "Open Recurring Deposit"}
+              </button>
+            )}
+          </>
+        }
+      />
+
+      <UnderlineTabs
+        activeTab={tab}
+        onChange={(nextTab) => {
+          setStatusFilter("");
+          setTab(nextTab);
+        }}
+        tabs={[
+          { id: "fd", label: "Fixed Deposits (FD)" },
+          { id: "rd", label: "Recurring Deposits (RD)" },
+          { id: "schemes", label: "Schemes & Rates" },
+        ]}
+      />
 
       {tab === "schemes" ? (
         <TermDepositSchemeManager />
@@ -183,134 +151,122 @@ export default function TermDeposits() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 rounded-xl border bg-white p-4">
-        <div className="relative">
-          <Search
-            size={16}
-            className="absolute left-3 top-3 text-gray-400"
-          />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={
-              tab === "fd"
-                ? "Search FD number or receipt..."
-                : "Search RD number or receipt..."
-            }
-            className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm"
-          />
+      <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 border-b border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="relative">
+            <Search
+              size={15}
+              className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
+            />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                tab === "fd"
+                  ? "Search FD number or receipt..."
+                  : "Search RD number or receipt..."
+              }
+              className="w-full rounded-md border border-slate-300 bg-white py-1.5 pl-9 pr-3 text-xs outline-none focus:border-blue-900"
+            />
+          </div>
+
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-900"
+          >
+            <option value="">All Statuses</option>
+            <option value="active">Active</option>
+            <option value="matured">Matured</option>
+            <option value="premature_closed">Premature Closed</option>
+            {tab === "fd" && <option value="renewed">Renewed</option>}
+          </select>
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-lg border border-gray-300 px-3 py-2 text-sm"
-        >
-          <option value="">All Statuses</option>
-          <option value="active">Active</option>
-          <option value="matured">Matured</option>
-          <option value="premature_closed">Premature Closed</option>
-          {tab === "fd" && <option value="renewed">Renewed</option>}
-        </select>
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border bg-white">
         {loading ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             Loading {tab === "fd" ? "Fixed Deposits" : "Recurring Deposits"}...
           </div>
         ) : items.length === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-500">
+          <div className="p-8 text-center text-xs text-slate-500">
             No {tab === "fd" ? "Fixed Deposits" : "Recurring Deposits"} found.
           </div>
         ) : (
-          <table className="w-full text-left text-sm">
-            <thead className="bg-gray-50 text-gray-600">
+          <div className="overflow-x-auto">
+          <table className="w-full text-left text-[13px]">
+            <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
               <tr>
-                <th className="px-4 py-3">
+                <th className="px-4 py-2.5">
                   {tab === "fd" ? "FD Number" : "RD Number"}
                 </th>
-                <th className="px-4 py-3">Customer</th>
-                <th className="px-4 py-3">
+                <th className="px-4 py-2.5">Customer</th>
+                <th className="px-4 py-2.5 text-right">
                   {tab === "fd" ? "Principal" : "Monthly"}
                 </th>
-                <th className="px-4 py-3">Rate / Tenure</th>
-                <th className="px-4 py-3">Maturity</th>
-                <th className="px-4 py-3">Maturity Date</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Action</th>
+                <th className="px-4 py-2.5">Rate / Tenure</th>
+                <th className="px-4 py-2.5 text-right">Maturity</th>
+                <th className="px-4 py-2.5">Maturity Date</th>
+                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100">
+            <tbody className="divide-y divide-slate-100">
               {items.map((item) => (
-                <tr key={item._id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 font-mono text-xs font-semibold">
+                <tr key={item._id} className="hover:bg-slate-50/80 transition-colors">
+                  <td className="px-4 py-2.5 font-mono text-xs font-semibold text-blue-900">
                     {tab === "fd" ? item.fdNumber : item.rdNumber}
                   </td>
-                  <td className="px-4 py-3">{item.customer?.fullName || "-"}</td>
-                  <td className="px-4 py-3 font-medium">
+                  <td className="px-4 py-2.5 font-medium text-slate-900">
+                    {item.customer?.fullName || "-"}
+                  </td>
+                  <td className="px-4 py-2.5 text-right font-mono font-medium text-slate-900 tabular-nums">
                     {formatINR(
                       tab === "fd"
                         ? item.principalAmount
                         : item.monthlyInstallment
                     )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-2.5 font-mono text-xs text-slate-600 tabular-nums">
                     {item.interestRate}% • {item.tenureMonths}m
                   </td>
-                  <td className="px-4 py-3 font-medium">
+                  <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-900 tabular-nums">
                     {formatINR(item.maturityAmount)}
                   </td>
-                  <td className="px-4 py-3">{formatDate(item.maturityDate)}</td>
-                  <td className="px-4 py-3">
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs capitalize ${
-                        statusStyles[item.status] || ""
-                      }`}
-                    >
-                      {item.status?.replaceAll("_", " ")}
-                    </span>
+                  <td className="px-4 py-2.5 font-mono text-xs text-slate-600 tabular-nums">
+                    {formatDate(item.maturityDate)}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-2.5">
+                    <StatusBadge status={item.status} />
+                  </td>
+                  <td className="px-4 py-2.5 text-right">
                     <button
+                      type="button"
                       onClick={() => setSelectedItem(item)}
-                      className="rounded-lg p-1.5 text-blue-700 hover:bg-blue-50"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-blue-900 hover:bg-blue-50"
                       title="View certificate & manage"
                     >
-                      <Eye size={17} />
+                      <Eye size={13} />
+                      View
                     </button>
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
-        )}
-      </div>
-
-      {pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between text-sm text-gray-600">
-          <span>
-            Page {pagination.page} of {pagination.totalPages}
-          </span>
-          <div className="flex gap-2">
-            <button
-              disabled={pagination.page <= 1}
-              onClick={() => fetchItems(pagination.page - 1)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => fetchItems(pagination.page + 1)}
-              className="rounded-lg border bg-white px-3 py-1.5 disabled:opacity-50"
-            >
-              Next
-            </button>
           </div>
-        </div>
-      )}
+        )}
+
+        <Pagination
+          embedded
+          page={pagination.page}
+          totalPages={pagination.totalPages}
+          total={pagination.total}
+          label={tab === "fd" ? "FDs" : "RDs"}
+          disabled={loading}
+          onPageChange={fetchItems}
+        />
+      </div>
         </>
       )}
 

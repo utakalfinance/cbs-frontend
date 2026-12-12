@@ -114,7 +114,7 @@ export default function PortalProductsTab({ termDeposits, loans }) {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <p className="font-mono text-sm font-semibold text-[#0F2942]">
+                        <p className="font-mono text-sm font-semibold text-blue-900">
                           {rd.rdNumber}
                         </p>
                         <StatusBadge status={rd.status} />
@@ -149,7 +149,7 @@ export default function PortalProductsTab({ termDeposits, loans }) {
                         onClick={() =>
                           setExpandedRdId((p) => (p === rd._id ? null : rd._id))
                         }
-                        className="rounded border border-slate-300 px-3 py-1.5 text-xs font-medium text-[#0F2942] hover:bg-slate-50"
+                        className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-blue-900 hover:bg-slate-50"
                       >
                         {expandedRdId === rd._id
                           ? "Hide Installments"
@@ -170,9 +170,9 @@ export default function PortalProductsTab({ termDeposits, loans }) {
                         </span>
                       )}
                     </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                    <div className="h-1.5 w-full overflow-hidden rounded bg-slate-100">
                       <div
-                        className="h-full rounded-full bg-[#0F2942] transition-all"
+                        className="h-full rounded bg-blue-900 transition-all"
                         style={{ width: `${pct}%` }}
                       />
                     </div>
@@ -278,7 +278,7 @@ export default function PortalProductsTab({ termDeposits, loans }) {
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <p className="font-mono text-sm font-semibold text-[#0F2942]">
+                          <p className="font-mono text-sm font-semibold text-blue-900">
                             {loan.loanNumber}
                           </p>
                           <StatusBadge status={loan.status} />
@@ -341,7 +341,7 @@ export default function PortalProductsTab({ termDeposits, loans }) {
                                 p === loan._id ? null : loan._id
                               )
                             }
-                            className="rounded border border-slate-300 px-3 py-1.5 text-xs font-medium text-[#0F2942] hover:bg-slate-50"
+                            className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium text-blue-900 hover:bg-slate-50"
                           >
                             {expandedLoanId === loan._id
                               ? "Hide Schedule"

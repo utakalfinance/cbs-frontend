@@ -8,7 +8,11 @@ import usePermission from "../hooks/usePermission";
 import AccountTable from "../components/accounts/AccountTable";
 import AccountForm from "../components/accounts/AccountForm";
 import AccountDetails from "../components/accounts/AccountDetails";
-import AccountModal from "../components/accounts/AccountModal";
+import ConfirmDialog from "../components/common/ConfirmDialog";
+import PageHeader from "../components/common/PageHeader";
+import Pagination from "../components/common/Pagination";
+import SideDrawer from "../components/common/SideDrawer";
+import UnderlineTabs from "../components/common/UnderlineTabs";
 import SavingsProductManager from "../components/accounts/SavingsProductManager";
 import AccountsSummaryAndFilters from "../components/accounts/controls/AccountsSummaryAndFilters";
 import AccountReviewAndReactivateCard from "../components/accounts/controls/AccountReviewAndReactivateCard";
@@ -133,75 +137,54 @@ export default function Accounts() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">
-            Account Management
-          </h1>
+    <div className="space-y-4">
+      <PageHeader
+        title="Account Management"
+        subtitle="Manage branch-scoped customer accounts, holds/liens, dormancy, and lifecycle controls."
+        actions={
+          <>
+            {canApprove && (
+              <button
+                type="button"
+                onClick={actions.handleDormancyScan}
+                disabled={actions.scanningDormancy}
+                className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+              >
+                <Clock size={14} />
+                {actions.scanningDormancy
+                  ? "Scanning..."
+                  : "Run Dormancy Scan"}
+              </button>
+            )}
 
-          <p className="mt-1 text-sm text-gray-500">
-            Manage branch-scoped customer accounts, holds/liens, dormancy, and
-            lifecycle controls.
-          </p>
-        </div>
+            {canCreate && (
+              <button
+                type="button"
+                onClick={() => {
+                  actions.setModal("create");
+                  actions.setSelectedAccount(null);
+                  setError("");
+                  actions.setModalError("");
+                  setMessage("");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800"
+              >
+                <Plus size={15} />
+                Open New Account
+              </button>
+            )}
+          </>
+        }
+      />
 
-        <div className="flex flex-wrap gap-2">
-          {canApprove && (
-            <button
-              onClick={actions.handleDormancyScan}
-              disabled={actions.scanningDormancy}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-sm font-medium text-amber-800 hover:bg-amber-100 disabled:opacity-50"
-            >
-              <Clock size={16} />
-              {actions.scanningDormancy
-                ? "Scanning..."
-                : "Run Dormancy Scan"}
-            </button>
-          )}
-
-          {canCreate && (
-            <button
-              onClick={() => {
-                actions.setModal("create");
-                actions.setSelectedAccount(null);
-                setError("");
-                actions.setModalError("");
-                setMessage("");
-              }}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-800"
-            >
-              <Plus size={18} />
-              Open New Account
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="flex flex-wrap gap-1 border-b border-slate-200">
-        <button
-          type="button"
-          onClick={() => setActiveSection("accounts")}
-          className={`-mb-px border-b-2 px-4 py-2.5 text-sm transition-colors ${
-            activeSection === "accounts"
-              ? "border-blue-900 text-blue-900 font-semibold"
-              : "border-transparent text-slate-500 font-medium hover:border-slate-300 hover:text-slate-900"
-          }`}
-        >
-          Customer Accounts
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveSection("products")}
-          className={`-mb-px border-b-2 px-4 py-2.5 text-sm transition-colors ${
-            activeSection === "products"
-              ? "border-blue-900 text-blue-900 font-semibold"
-              : "border-transparent text-slate-500 font-medium hover:border-slate-300 hover:text-slate-900"
-          }`}
-        >
-          Account Schemes / Products
-        </button>
-      </div>
+      <UnderlineTabs
+        activeTab={activeSection}
+        onChange={setActiveSection}
+        tabs={[
+          { id: "accounts", label: "Customer Accounts" },
+          { id: "products", label: "Account Schemes / Products" },
+        ]}
+      />
 
       {activeSection === "products" ? (
         <SavingsProductManager />
@@ -257,50 +240,21 @@ export default function Accounts() {
               <AccountTable accounts={accounts} onView={actions.openDetails} />
             )}
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200/80 px-4 py-3.5">
-              <p className="text-xs sm:text-sm text-slate-500">
-                Showing{" "}
-                <span className="font-medium text-slate-700 tabular-nums">
-                  {accounts.length}
-                </span>{" "}
-                of{" "}
-                <span className="font-medium text-slate-700 tabular-nums">
-                  {pagination.total ?? 0}
-                </span>{" "}
-                accounts • Page{" "}
-                <span className="font-medium text-slate-700 tabular-nums">
-                  {pagination.page ?? page}
-                </span>{" "}
-                of{" "}
-                <span className="font-medium text-slate-700 tabular-nums">
-                  {pagination.totalPages ?? 1}
-                </span>
-              </p>
-
-              <div className="flex gap-2">
-                <button
-                  disabled={page <= 1 || loading}
-                  onClick={() => setPage((p) => p - 1)}
-                  className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
-                >
-                  Previous
-                </button>
-
-                <button
-                  disabled={loading || page >= (pagination.totalPages || 1)}
-                  onClick={() => setPage((p) => p + 1)}
-                  className="rounded-lg border px-3 py-2 text-sm disabled:opacity-40"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            <Pagination
+              embedded
+              page={pagination.page ?? page}
+              totalPages={pagination.totalPages ?? 1}
+              total={pagination.total ?? 0}
+              label="accounts"
+              disabled={loading}
+              onPageChange={(next) => setPage(next)}
+            />
           </AccountsSummaryAndFilters>
         </>
       )}
 
       {actions.modal && (
-        <AccountModal
+        <SideDrawer
           maxWidth={actions.modal === "view" ? "max-w-4xl" : "max-w-3xl"}
           title={
             actions.modal === "create"
@@ -417,8 +371,20 @@ export default function Accounts() {
               />
             </div>
           )}
-        </AccountModal>
+        </SideDrawer>
       )}
+
+      <ConfirmDialog
+        open={Boolean(actions.confirmState)}
+        title={actions.confirmState?.title || ""}
+        message={actions.confirmState?.message || ""}
+        tone={actions.confirmState?.tone || "primary"}
+        confirmLabel={actions.confirmState?.confirmLabel || "Confirm"}
+        details={actions.confirmState?.details || []}
+        loading={actions.saving || actions.scanningDormancy}
+        onConfirm={actions.confirmState?.onConfirm}
+        onCancel={actions.closeConfirm}
+      />
     </div>
   );
 }

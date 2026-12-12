@@ -389,7 +389,7 @@ export default function FDForm({ onSuccess, onCancel }) {
         <button
           type="submit"
           disabled={submitting || !form.customerId}
-          className="rounded-lg bg-blue-700 px-5 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+          className="rounded-md bg-blue-900 px-5 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
         >
           {submitting ? "Opening..." : "Open Fixed Deposit"}
         </button>
