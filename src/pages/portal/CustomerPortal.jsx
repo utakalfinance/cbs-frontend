@@ -362,7 +362,11 @@ export default function CustomerPortal() {
               )}
 
               {activeTab === "products" && (
-                <PortalProductsTab termDeposits={termDeposits} loans={loans} />
+                <PortalProductsTab
+                  termDeposits={termDeposits}
+                  loans={loans}
+                  onError={setError}
+                />
               )}
 
               {activeTab === "profile" && overview?.customer && (
