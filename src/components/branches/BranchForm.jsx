@@ -171,7 +171,7 @@ export default function BranchForm({ branch, onSubmit, onCancel, loading }) {
             onChange={handleChange}
             required
             disabled={lockAdminFields}
-            placeholder="NIDH0000001"
+            placeholder="UTKL0000001"
             className="w-full rounded-lg border px-3 py-2 text-sm uppercase disabled:bg-gray-100"
           />
         </div>
@@ -250,7 +250,7 @@ export default function BranchForm({ branch, onSubmit, onCancel, loading }) {
             value={form.email}
             onChange={handleChange}
             required
-            placeholder="branch@nidhibank.com"
+            placeholder="branch@utkalfinance.com"
             className="w-full rounded-lg border px-3 py-2 text-sm"
           />
         </div>

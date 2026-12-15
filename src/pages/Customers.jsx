@@ -44,6 +44,7 @@ export default function Customers() {
   const [message, setMessage] = useState("");
 
   const [modal, setModal] = useState(null);
+  const [detailTab, setDetailTab] = useState("profile");
   const [selectedCustomer, setSelectedCustomer] = useState(null);
   const [deactivateTarget, setDeactivateTarget] = useState(null);
   const [deactivateReason, setDeactivateReason] = useState("");
@@ -51,6 +52,8 @@ export default function Customers() {
   const canCreate = can("customers.create");
   const canUpdate = can("customers.update");
   const canDeactivate = can("customers.delete");
+  const canVerifyKyc = can("customers.kyc_verify");
+  const canManagePortal = can("customers.portal_manage");
   const canViewAllBranches = can("customers.view_all_branches");
   const canViewBranches = can("branches.view");
 
@@ -210,8 +213,9 @@ export default function Customers() {
     }
   };
 
-  const openModal = (type, customer = null) => {
+  const openModal = (type, customer = null, tab = "profile") => {
     setSelectedCustomer(customer);
+    setDetailTab(tab);
     setError("");
     setModalError("");
     setMessage("");
@@ -465,7 +469,8 @@ export default function Customers() {
         ) : (
           <CustomerTable
             customers={customers}
-            onView={(customer) => openModal("view", customer)}
+            onView={(customer) => openModal("view", customer, "profile")}
+            onOpenTab={(customer, tab) => openModal("view", customer, tab)}
             onEdit={(customer) => openModal("edit", customer)}
             onDeactivate={(customer) => {
               setDeactivateTarget(customer);
@@ -473,6 +478,8 @@ export default function Customers() {
             }}
             canUpdate={canUpdate}
             canDeactivate={canDeactivate}
+            canVerifyKyc={canVerifyKyc}
+            canManagePortal={canManagePortal}
           />
         )}
 
@@ -496,7 +503,11 @@ export default function Customers() {
               ? "Onboard New Customer (CIF)"
               : modal === "edit"
                 ? "Edit Customer Profile"
-                : "Customer 360° Profile"
+                : detailTab === "kyc"
+                  ? "KYC Verification & Documents"
+                  : detailTab === "portal"
+                    ? "NetBanking Portal Credentials"
+                    : "Customer 360° Profile"
           }
           subtitle={
             modal === "create"
@@ -508,6 +519,7 @@ export default function Customers() {
           onClose={() => {
             setModal(null);
             setSelectedCustomer(null);
+            setDetailTab("profile");
             setModalError("");
           }}
         >
@@ -515,6 +527,7 @@ export default function Customers() {
             <CustomerDetails
               customer={selectedCustomer}
               branches={branches}
+              initialTab={detailTab}
               onUpdated={(updated) => {
                 setSelectedCustomer(updated);
                 fetchCustomers();

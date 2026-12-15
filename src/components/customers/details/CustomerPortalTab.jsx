@@ -88,9 +88,21 @@ export default function CustomerPortalTab({
 
       {canManagePortal && details.status === "active" ? (
         details.kycStatus !== "verified" ? (
-          <p className="text-xs text-amber-700">
-            Verify customer KYC before enabling NetBanking portal access.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs text-amber-700">
+              Verify customer KYC before enabling NetBanking portal access.
+            </p>
+            {details.user && details.portalEnabled && (
+              <button
+                type="button"
+                disabled={saving}
+                onClick={onTogglePortal}
+                className="rounded-md border border-red-200 bg-red-50 px-3 py-1 text-xs font-medium text-red-700 hover:bg-red-100 disabled:opacity-50"
+              >
+                Disable Portal
+              </button>
+            )}
+          </div>
         ) : (
           <form
             onSubmit={onProvisionPortal}

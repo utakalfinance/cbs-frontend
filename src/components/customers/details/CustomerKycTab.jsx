@@ -15,6 +15,8 @@ export default function CustomerKycTab({
   setDocReviewReason,
   kycMode,
   setKycMode,
+  kycOvdRef = "",
+  setKycOvdRef,
   kycReason,
   setKycReason,
   kycSaving,
@@ -30,6 +32,20 @@ export default function CustomerKycTab({
   const hasIdentityDoc = docs.some(
     (d) => d.docCategory === "identity" && d.reviewStatus !== "rejected"
   );
+  const hasOvdIdentifier =
+    Boolean(details.hasAadhaar || details.aadhaarMasked?.trim()) ||
+    Boolean(details.hasPan || details.panMasked?.trim()) ||
+    Boolean(
+      details.hasKycDocument ||
+        (details.kycDocumentType && details.kycDocumentMasked?.trim())
+    ) ||
+    docs.some(
+      (d) =>
+        d.docCategory === "identity" &&
+        d.reviewStatus !== "rejected" &&
+        Boolean(d.maskedNumber?.trim())
+    );
+  const hasInlineOvdRef = String(kycOvdRef || "").trim().length >= 4;
   const needsAddressDoc = details.ovdCoversCurrentAddress === false;
   const hasAddressDoc =
     !needsAddressDoc ||
@@ -44,7 +60,8 @@ export default function CustomerKycTab({
       (d.docCategory === "signature" || d.docType === "signature") &&
       d.reviewStatus !== "rejected"
   );
-  const kycReadyToVerify = hasIdentityDoc && hasAddressDoc;
+  const kycReadyToVerify =
+    hasIdentityDoc && (hasOvdIdentifier || hasInlineOvdRef) && hasAddressDoc;
 
   return (
     <div className="space-y-4">
@@ -68,6 +85,15 @@ export default function CustomerKycTab({
             }`}
           >
             Identity / OVD Proof: {hasIdentityDoc ? "Uploaded ✓" : "Required ✗"}
+          </span>
+          <span
+            className={`rounded-full px-2.5 py-1 font-medium ${
+              hasOvdIdentifier
+                ? "bg-green-100 text-green-800"
+                : "bg-red-100 text-red-700"
+            }`}
+          >
+            OVD / ID Reference: {hasOvdIdentifier ? "On File ✓" : "Required ✗"}
           </span>
           <span
             className={`rounded-full px-2.5 py-1 font-medium ${
@@ -169,10 +195,15 @@ export default function CustomerKycTab({
             </select>
             <input
               value={docUpload.maskedNumber}
+              required={docUpload.docCategory === "identity" && !hasOvdIdentifier}
               onChange={(e) =>
                 setDocUpload((p) => ({ ...p, maskedNumber: e.target.value }))
               }
-              placeholder="Masked ref (e.g. XXXX-1234)"
+              placeholder={
+                docUpload.docCategory === "identity" && !hasOvdIdentifier
+                  ? "ID / OVD number * (required)"
+                  : "Masked ref (e.g. XXXX-1234)"
+              }
               className="rounded-lg border bg-white px-2.5 py-1.5 text-xs"
             />
           </div>
@@ -423,13 +454,33 @@ export default function CustomerKycTab({
             </select>
           </div>
 
-          {!kycReadyToVerify && (
+          {hasIdentityDoc && !hasOvdIdentifier && setKycOvdRef && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 space-y-1.5">
+              <label className="block text-xs font-medium text-amber-950">
+                Enter OVD / ID Number to complete verification (will be stored masked) *
+              </label>
+              <input
+                value={kycOvdRef}
+                onChange={(e) => setKycOvdRef(e.target.value)}
+                placeholder="e.g. Aadhaar last 4 or full number, PAN, Voter ID..."
+                className="w-full rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-blue-900 focus:outline-none"
+              />
+            </div>
+          )}
+
+          {!kycReadyToVerify && !(hasIdentityDoc && !hasOvdIdentifier && hasAddressDoc) && (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-              Upload required KYC proof(s) above (
-              {!hasIdentityDoc ? "Identity/OVD Proof" : ""}
-              {!hasIdentityDoc && !hasAddressDoc ? " & " : ""}
-              {!hasAddressDoc ? "Current Address Proof" : ""}) before KYC can be
-              verified.
+              Complete required KYC items before verification:{" "}
+              {[
+                !hasIdentityDoc ? "Identity/OVD Proof upload" : "",
+                !hasOvdIdentifier && !hasInlineOvdRef
+                  ? "OVD/ID Reference"
+                  : "",
+                !hasAddressDoc ? "Current Address Proof upload" : "",
+              ]
+                .filter(Boolean)
+                .join("; ")}
+              .
             </div>
           )}
 

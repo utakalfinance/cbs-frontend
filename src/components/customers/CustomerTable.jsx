@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Eye, Pencil, UserX } from "lucide-react";
+import { Eye, KeyRound, Pencil, ShieldCheck, UserX } from "lucide-react";
 import SortHeader from "../common/SortHeader";
 import StatusBadge from "../common/StatusBadge";
 import useTableSort from "../../hooks/useTableSort";
@@ -13,10 +13,13 @@ const RISK_LABEL = {
 export default function CustomerTable({
   customers,
   onView,
+  onOpenTab,
   onEdit,
   onDeactivate,
   canUpdate,
   canDeactivate,
+  canVerifyKyc,
+  canManagePortal,
 }) {
   const sortAccessors = useMemo(
     () => ({
@@ -163,14 +166,73 @@ export default function CustomerTable({
 
               <td className="px-4 py-2.5 align-top">
                 <StatusBadge status={customer.status || "active"} />
+                <p
+                  className={`mt-1 text-[11px] ${
+                    customer.portalEnabled
+                      ? "text-emerald-700 font-medium"
+                      : "text-slate-500"
+                  }`}
+                >
+                  {customer.portalEnabled
+                    ? "NetBanking: Active"
+                    : customer.user
+                      ? "NetBanking: Disabled"
+                      : "NetBanking: Not Issued"}
+                </p>
               </td>
 
               <td className="px-4 py-2.5 align-top">
                 <div className="flex items-center justify-end gap-1.5">
+                  {(canVerifyKyc || canUpdate) &&
+                    (customer.kycStatus !== "verified" ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenTab
+                            ? onOpenTab(customer, "kyc")
+                            : onView(customer)
+                        }
+                        title="Upload & verify KYC documents"
+                        className="inline-flex items-center gap-1 rounded-md border border-amber-300 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-900 hover:bg-amber-100 whitespace-nowrap transition-colors"
+                      >
+                        <ShieldCheck size={13} />
+                        Verify KYC
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onOpenTab
+                            ? onOpenTab(customer, "kyc")
+                            : onView(customer)
+                        }
+                        title="View verified KYC documents"
+                        className="rounded-md border border-emerald-200 bg-emerald-50 p-1.5 text-emerald-700 hover:bg-emerald-100 transition-colors"
+                      >
+                        <ShieldCheck size={14} />
+                      </button>
+                    ))}
+
+                  {canManagePortal && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onOpenTab
+                          ? onOpenTab(customer, "portal")
+                          : onView(customer)
+                      }
+                      title="Manage NetBanking credentials & portal access"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-blue-50 hover:border-blue-200 hover:text-blue-900 whitespace-nowrap transition-colors"
+                    >
+                      <KeyRound size={13} />
+                      NetBanking
+                    </button>
+                  )}
+
                   <button
                     type="button"
                     onClick={() => onView(customer)}
-                    title="View 360° customer profile"
+                    title="View CIF summary & accounts"
                     className="rounded-md border border-slate-200 bg-white p-1.5 text-blue-900 hover:bg-blue-50 hover:border-blue-200 transition-colors"
                   >
                     <Eye size={14} />

@@ -1,4 +1,4 @@
-import { Eye, Search } from "lucide-react";
+import { CheckCircle2, Clock, Coins, Eye, Search } from "lucide-react";
 import Pagination from "../common/Pagination";
 import StatusBadge from "../common/StatusBadge";
 import { formatDate, formatINR } from "./dailyCollectionsUtils";
@@ -27,38 +27,80 @@ export default function CollectionBatchesTab({
     commissionPaise: 0,
   };
 
+  const kpiCards = [
+    {
+      key: "pending_approval",
+      label: "Pending EOD Verification",
+      value: pendingStat.count,
+      hint: `${formatINR((pendingStat.amountPaise || 0) / 100)} awaiting verification`,
+      icon: Clock,
+      iconClass: "bg-amber-50 text-amber-700",
+      active: statusFilter === "pending_approval",
+      onClick: () =>
+        onStatusFilterChange(
+          statusFilter === "pending_approval" ? "" : "pending_approval"
+        ),
+    },
+    {
+      key: "approved",
+      label: "Approved & Posted",
+      value: approvedStat.count,
+      hint: `${formatINR((approvedStat.amountPaise || 0) / 100)} posted to ledger`,
+      icon: CheckCircle2,
+      iconClass: "bg-emerald-50 text-emerald-700",
+      active: statusFilter === "approved",
+      onClick: () =>
+        onStatusFilterChange(statusFilter === "approved" ? "" : "approved"),
+    },
+    {
+      key: "commission",
+      label: "Accrued Commission",
+      value: formatINR((approvedStat.commissionPaise || 0) / 100),
+      hint: "Earned from approved batches",
+      icon: Coins,
+      iconClass: "bg-blue-50 text-blue-900",
+      active: false,
+      onClick: () => onStatusFilterChange(""),
+    },
+  ];
+
   return (
     <>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Pending EOD Verification
-          </p>
-          <p className="mt-1 font-mono text-[22px] font-semibold text-amber-700 tabular-nums">
-            {pendingStat.count} ({formatINR((pendingStat.amountPaise || 0) / 100)})
-          </p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Approved &amp; Posted
-          </p>
-          <p className="mt-1 font-mono text-[22px] font-semibold text-emerald-700 tabular-nums">
-            {approvedStat.count} ({formatINR((approvedStat.amountPaise || 0) / 100)})
-          </p>
-        </div>
-        <div className="rounded-lg border border-slate-200 bg-white p-4">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Accrued Commission (Approved)
-          </p>
-          <p className="mt-1 font-mono text-[22px] font-semibold text-blue-900 tabular-nums">
-            {formatINR((approvedStat.commissionPaise || 0) / 100)}
-          </p>
-        </div>
+        {kpiCards.map(
+          ({ key, label, value, hint, icon: Icon, iconClass, active, onClick }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={onClick}
+              className={`rounded-lg border p-4 text-left transition-colors ${
+                active
+                  ? "border-blue-900 bg-white ring-1 ring-blue-900/10"
+                  : "border-slate-200 bg-white hover:border-slate-300"
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  {label}
+                </p>
+                <div
+                  className={`flex h-7 w-7 items-center justify-center rounded-md ${iconClass}`}
+                >
+                  <Icon size={15} />
+                </div>
+              </div>
+              <p className="mt-1.5 text-[22px] font-semibold tabular-nums text-slate-900">
+                {value}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">{hint}</p>
+            </button>
+          )
+        )}
       </div>
 
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 border-b border-slate-200 bg-slate-50/70 p-3.5">
-          <div className="relative">
+        <div className="flex flex-wrap items-center gap-2.5 border-b border-slate-200 bg-slate-50/70 p-3.5">
+          <div className="relative flex-1 min-w-56">
             <Search
               size={15}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -75,7 +117,7 @@ export default function CollectionBatchesTab({
           <select
             value={statusFilter}
             onChange={(e) => onStatusFilterChange(e.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs outline-none focus:border-blue-900"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs outline-none focus:border-blue-900"
           >
             <option value="">All Statuses</option>
             <option value="pending_approval">Pending Approval</option>

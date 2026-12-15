@@ -314,27 +314,25 @@ export default function TermDeposits() {
           subtitle={`${selectedItem.fdNumber || selectedItem.rdNumber || ""}${selectedItem.customer?.fullName ? ` • ${selectedItem.customer.fullName}` : ""}`}
           onClose={() => setSelectedItem(null)}
         >
-          <div className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
-            {tab === "fd" ? (
-              <FDDetails
-                fd={selectedItem}
-                onUpdated={(updated) => {
-                  setSelectedItem(updated);
-                  fetchItems(pagination.page);
-                }}
-                onClose={() => setSelectedItem(null)}
-              />
-            ) : (
-              <RDDetails
-                rd={selectedItem}
-                onUpdated={(updated) => {
-                  setSelectedItem(updated);
-                  fetchItems(pagination.page);
-                }}
-                onClose={() => setSelectedItem(null)}
-              />
-            )}
-          </div>
+          {tab === "fd" ? (
+            <FDDetails
+              fd={selectedItem}
+              onUpdated={(updated) => {
+                setSelectedItem(updated);
+                fetchItems(pagination.page);
+              }}
+              onClose={() => setSelectedItem(null)}
+            />
+          ) : (
+            <RDDetails
+              rd={selectedItem}
+              onUpdated={(updated) => {
+                setSelectedItem(updated);
+                fetchItems(pagination.page);
+              }}
+              onClose={() => setSelectedItem(null)}
+            />
+          )}
         </SideDrawer>
       )}
     </div>

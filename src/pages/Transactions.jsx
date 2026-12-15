@@ -595,10 +595,10 @@ const Transactions = () => {
         />
       </div>
 
-      {/* Transaction + GL Journal Audit Modal */}
+      {/* Transaction + GL Journal Audit Drawer */}
       {selectedTransaction && (
         <SideDrawer
-          variant="center"
+          variant="drawer"
           maxWidth="max-w-2xl"
           title="Transaction & GL Audit Voucher"
           subtitle={selectedTransaction.referenceNumber}

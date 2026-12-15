@@ -4,6 +4,7 @@ import { useAuth } from "../../hooks/useAuth";
 import usePermission from "../../hooks/usePermission";
 import api from "../../lib/api";
 import BrandMark from "../common/BrandMark";
+import StatusBadge from "../common/StatusBadge";
 import { amountToIndianWords } from "../../utils/numberToWords";
 import {
   formatDateTime as formatDate,
@@ -269,58 +270,97 @@ export default function WithdrawalDetails({ withdrawal, onUpdated, onClose }) {
 
       <div
         id="printable-withdrawal-voucher"
-        className="rounded-xl border border-gray-200 bg-gray-50 p-4"
+        className="space-y-3.5 print:rounded-none print:border print:border-slate-300 print:p-6"
       >
-        <div className="flex items-center justify-between border-b border-gray-200 pb-3">
-          <div className="flex items-center gap-3">
-            <BrandMark className="h-10 w-10 rounded-lg" />
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">
-                Utkal Bank — Withdrawal Counterfoil / Voucher
-              </p>
-              <p className="text-sm font-mono text-gray-700">
-                {withdrawal.withdrawalReference}
-                {resolvedBranch?.ifscCode ? ` • IFSC ${resolvedBranch.ifscCode}` : ""}
+        {/* Top Voucher Summary Strip */}
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <BrandMark className="h-7 w-7 rounded-md" />
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-900">
+                New Utkal Finance Ltd. — Withdrawal Voucher
               </p>
             </div>
+            <p className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900">
+              {formatAmount(withdrawal.amount)}
+            </p>
+            <p className="text-xs text-slate-500">
+              {amountToIndianWords(withdrawal.amount)}
+            </p>
           </div>
 
-          {withdrawal.receiptNumber && (
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="no-print flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100"
-            >
-              <Printer size={14} />
-              Print Receipt
-            </button>
-          )}
+          <div className="flex flex-col items-end gap-2">
+            <div className="flex items-center gap-2">
+              <StatusBadge status={withdrawal.status} />
+              <span className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] font-medium uppercase text-slate-700">
+                {String(withdrawal.withdrawalMode || "cash").replaceAll("_", " ")}
+              </span>
+            </div>
+            {withdrawal.receiptNumber && (
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="no-print inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                <Printer size={13} />
+                Print Receipt
+              </button>
+            )}
+          </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-          {rows.map(([label, value]) => (
-            <div key={label} className="border-b border-gray-200/70 pb-2">
-              <p className="text-xs text-gray-500">{label}</p>
-              <p className="mt-0.5 font-medium text-gray-900 break-words">
-                {value || "-"}
-              </p>
-            </div>
-          ))}
-        </div>
+        {/* Structured Voucher Fields */}
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-[13px]">
+          {rows
+            .filter(
+              ([label]) =>
+                ![
+                  "Status",
+                  "Withdrawal Mode",
+                  "Amount",
+                  "Amount in Words",
+                ].includes(label)
+            )
+            .map(([label, value]) => {
+              const isMono = /reference|number|code|transaction|utr|ifsc|cheque|pan|at$/i.test(
+                label
+              );
+              return (
+                <div
+                  key={label}
+                  className="border-b border-slate-100 pb-2"
+                >
+                  <dt className="text-[11px] font-medium text-slate-500">
+                    {label}
+                  </dt>
+                  <dd
+                    className={`mt-0.5 break-words text-slate-900 ${
+                      isMono
+                        ? "font-mono text-xs font-medium tabular-nums"
+                        : "font-medium"
+                    }`}
+                  >
+                    {value || "-"}
+                  </dd>
+                </div>
+              );
+            })}
+        </dl>
 
         {Array.isArray(withdrawal.cashDenominations) &&
           withdrawal.cashDenominations.length > 0 && (
-            <div className="mt-3 rounded-lg border border-gray-200 bg-white p-2.5">
-              <p className="text-xs font-semibold text-gray-600 mb-1.5">
+            <div className="border-t border-slate-200 pt-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-2">
                 Cash Denomination Dispense Breakdown
               </p>
               <div className="flex flex-wrap gap-2 text-xs">
                 {withdrawal.cashDenominations.map((d) => (
                   <span
                     key={d.denomination}
-                    className="rounded border border-gray-200 bg-gray-50 px-2 py-0.5 font-mono"
+                    className="rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[11px] text-slate-700"
                   >
-                    ₹{d.denomination} × {d.count} = ₹{(d.denomination * d.count).toLocaleString("en-IN")}
+                    ₹{d.denomination} × {d.count} = ₹
+                    {(d.denomination * d.count).toLocaleString("en-IN")}
                   </span>
                 ))}
               </div>
@@ -328,18 +368,18 @@ export default function WithdrawalDetails({ withdrawal, onUpdated, onClose }) {
           )}
 
         {withdrawal.remarks && (
-          <div className="mt-3 text-sm">
-            <p className="text-xs text-gray-500">Remarks</p>
-            <p className="mt-0.5 text-gray-800">{withdrawal.remarks}</p>
+          <div className="border-t border-slate-200 pt-3 text-[13px]">
+            <p className="text-[11px] font-medium text-slate-500">Remarks</p>
+            <p className="mt-0.5 text-slate-800">{withdrawal.remarks}</p>
           </div>
         )}
 
-        <div className="hidden print:flex justify-between pt-10 mt-6 border-t border-gray-300 text-xs text-gray-700">
+        <div className="hidden print:flex justify-between pt-10 mt-6 border-t border-slate-300 text-xs text-slate-700">
           <div>
-            <p className="border-t border-gray-500 pt-1 px-4">Payee / Collector Signature</p>
+            <p className="border-t border-slate-500 pt-1 px-4">Payee / Collector Signature</p>
           </div>
           <div>
-            <p className="border-t border-gray-500 pt-1 px-4">Teller / Authorised Signatory</p>
+            <p className="border-t border-slate-500 pt-1 px-4">Teller / Authorised Signatory</p>
           </div>
         </div>
       </div>

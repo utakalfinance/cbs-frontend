@@ -9,8 +9,8 @@ const initialForm = {
   phone: "",
   designation: "",
   department: "operations",
-  branchCode: "MAIN",
-  branchName: "Main Branch",
+  branchCode: "",
+  branchName: "",
   role: "employee",
   joiningDate: new Date().toISOString().slice(0, 10),
   address: { line1: "", city: "", state: "", pincode: "" },
@@ -28,8 +28,8 @@ const buildInitialEmployeeForm = (employee) =>
         phone: employee.phone || "",
         designation: employee.designation || "",
         department: employee.department || "operations",
-        branchCode: employee.branchCode || "MAIN",
-        branchName: employee.branchName || "Main Branch",
+        branchCode: employee.branchCode || "",
+        branchName: employee.branchName || "",
         role: employee.role || "employee",
         joiningDate: employee.joiningDate
           ? employee.joiningDate.slice(0, 10)
@@ -43,6 +43,7 @@ const buildInitialEmployeeForm = (employee) =>
 
 export default function EmployeeForm({
   employee,
+  branches = [],
   onSubmit,
   onCancel,
   loading,
@@ -50,6 +51,34 @@ export default function EmployeeForm({
   const { user } = useAuth();
   const isSuperAdmin = user?.role === "super_admin";
   const [form, setForm] = useState(() => buildInitialEmployeeForm(employee));
+
+  const defaultBranch =
+    branches.find((b) => b.branchCode === user?.branchCode) ||
+    branches.find((b) => b.isHeadOffice) ||
+    branches[0] ||
+    null;
+
+  const effectiveBranchCode =
+    form.branchCode || defaultBranch?.branchCode || user?.branchCode || "";
+  const effectiveBranchName =
+    form.branchName ||
+    branches.find((b) => b.branchCode === effectiveBranchCode)?.branchName ||
+    defaultBranch?.branchName ||
+    "";
+
+  const hasCurrentBranchOption =
+    !effectiveBranchCode ||
+    branches.some((b) => b.branchCode === effectiveBranchCode);
+
+  const handleBranchSelect = (e) => {
+    const code = e.target.value;
+    const matched = branches.find((b) => b.branchCode === code);
+    setForm((prev) => ({
+      ...prev,
+      branchCode: code,
+      branchName: matched?.branchName || prev.branchName,
+    }));
+  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -72,14 +101,16 @@ export default function EmployeeForm({
         phone: form.phone,
         designation: form.designation,
         department: form.department,
-        branchCode: form.branchCode,
-        branchName: form.branchName,
+        branchCode: effectiveBranchCode,
+        branchName: effectiveBranchName,
         role: form.role,
         address: form.address,
       });
     } else {
       onSubmit({
         ...form,
+        branchCode: effectiveBranchCode,
+        branchName: effectiveBranchName,
         documents: form.documentNumber.trim()
           ? [
               {
@@ -227,29 +258,78 @@ export default function EmployeeForm({
           </select>
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-gray-700">
-            Branch Code
-          </label>
-          <input
-            name="branchCode"
-            value={form.branchCode}
-            onChange={handleChange}
-            className={`${inputClass} uppercase`}
-          />
-        </div>
+        {branches.length > 0 ? (
+          <>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                Branch *
+              </label>
+              <select
+                name="branchCode"
+                value={effectiveBranchCode}
+                onChange={handleBranchSelect}
+                required
+                className={inputClass}
+              >
+                {!effectiveBranchCode && (
+                  <option value="">Select branch...</option>
+                )}
+                {!hasCurrentBranchOption && (
+                  <option value={effectiveBranchCode}>
+                    {effectiveBranchCode}
+                    {effectiveBranchName ? ` — ${effectiveBranchName}` : ""}
+                  </option>
+                )}
+                {branches.map((b) => (
+                  <option key={b._id} value={b.branchCode}>
+                    {b.branchCode} — {b.branchName}
+                    {b.isHeadOffice ? " (Head Office)" : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-medium text-gray-700">
-            Branch Name
-          </label>
-          <input
-            name="branchName"
-            value={form.branchName}
-            onChange={handleChange}
-            className={inputClass}
-          />
-        </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                Branch Code
+              </label>
+              <input
+                value={effectiveBranchCode}
+                readOnly
+                className={`${inputClass} bg-gray-50 font-mono uppercase text-gray-600`}
+              />
+            </div>
+          </>
+        ) : (
+          <>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                Branch Code *
+              </label>
+              <input
+                name="branchCode"
+                value={effectiveBranchCode}
+                onChange={handleChange}
+                required
+                placeholder="e.g. BR001"
+                className={`${inputClass} uppercase`}
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-gray-700">
+                Branch Name
+              </label>
+              <input
+                name="branchName"
+                value={effectiveBranchName}
+                onChange={handleChange}
+                placeholder="Branch name"
+                className={inputClass}
+              />
+            </div>
+          </>
+        )}
       </div>
 
       {!employee && (

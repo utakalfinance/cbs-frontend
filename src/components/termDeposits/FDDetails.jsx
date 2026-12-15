@@ -3,6 +3,7 @@ import { Check, Copy, Lock, Printer, RefreshCw } from "lucide-react";
 import api from "../../lib/api";
 import usePermission from "../../hooks/usePermission";
 import BrandMark from "../common/BrandMark";
+import StatusBadge from "../common/StatusBadge";
 import { formatDate, formatINR } from "../../utils/formatters";
 
 const FD_PREMATURE_PENALTY_RATE = 1.0;
@@ -279,24 +280,20 @@ export default function FDDetails({ fd, onUpdated, onClose }) {
 
       <div
         id="printable-fd-receipt"
-        className="rounded-xl border border-gray-200 bg-gray-50/70 p-4 space-y-4"
+        className="space-y-3.5 print:border print:border-slate-300 print:p-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-3">
           <div className="flex items-center gap-3">
-            <BrandMark className="h-10 w-10 rounded-lg" />
+            <BrandMark className="h-9 w-9 rounded-md" />
             <div>
-              <div className="flex items-center gap-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-blue-800">
-                  Utkal Finance — Fixed Deposit Certificate
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-900">
+                  New Utkal Finance Ltd. — Fixed Deposit Certificate
                 </p>
-                <span
-                  className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusInfo.badge}`}
-                >
-                  {statusInfo.label}
-                </span>
+                <StatusBadge status={fd.status} label={statusInfo.label} />
               </div>
               <div className="mt-1 flex items-center gap-1">
-                <p className="text-sm font-mono font-medium text-gray-700">
+                <p className="font-mono text-xs font-semibold text-slate-700">
                   {fd.fdNumber}
                 </p>
                 <CopyButton value={fd.fdNumber} />
@@ -307,38 +304,42 @@ export default function FDDetails({ fd, onUpdated, onClose }) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="no-print flex items-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100"
+            className="no-print inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
           >
-            <Printer size={14} />
+            <Printer size={13} />
             Print Receipt
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div className="rounded-lg border border-gray-200 bg-white p-3">
-            <p className="text-xs text-gray-500">Principal</p>
-            <p className="mt-0.5 text-lg font-bold text-gray-900">
+        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 rounded-lg border border-slate-200 bg-white">
+          <div className="p-3">
+            <p className="text-[11px] font-medium text-slate-500">Principal</p>
+            <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">
               {formatINR(fd.principalAmount)}
             </p>
           </div>
 
-          <div className="rounded-lg border border-blue-200 bg-blue-50/60 p-3">
-            <p className="text-xs text-blue-800">Expected Maturity</p>
-            <p className="mt-0.5 text-lg font-bold text-blue-950">
+          <div className="p-3">
+            <p className="text-[11px] font-medium text-slate-500">
+              Expected Maturity
+            </p>
+            <p className="mt-0.5 text-lg font-semibold tabular-nums text-blue-900">
               {formatINR(fd.maturityAmount)}
             </p>
-            <p className="text-xs text-blue-700">
+            <p className="text-[11px] font-medium text-emerald-700 tabular-nums">
               +{formatINR(expectedInterest)} interest
             </p>
           </div>
 
-          <div className="rounded-lg border border-gray-200 bg-white p-3">
-            <p className="text-xs text-gray-500">Maturity Date</p>
-            <p className="mt-0.5 text-lg font-bold text-gray-900">
+          <div className="p-3">
+            <p className="text-[11px] font-medium text-slate-500">
+              Maturity Date
+            </p>
+            <p className="mt-0.5 text-lg font-semibold tabular-nums text-slate-900">
               {formatDate(fd.maturityDate)}
             </p>
             {isActive && daysRemaining !== null && (
-              <p className="text-xs text-gray-500">
+              <p className="text-[11px] text-slate-500">
                 {daysRemaining > 0
                   ? `${daysRemaining} day${daysRemaining === 1 ? "" : "s"} remaining`
                   : "Matured — ready for settlement"}
@@ -347,30 +348,32 @@ export default function FDDetails({ fd, onUpdated, onClose }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-[13px]">
           {rows.map(({ label, value, mono, copyable }) => (
-            <div key={label} className="border-b border-gray-200/70 pb-2">
-              <p className="text-xs text-gray-500">{label}</p>
-              <div className="mt-0.5 flex items-center gap-1">
-                <p
-                  className={`font-medium text-gray-900 ${
-                    mono ? "font-mono text-xs sm:text-sm" : ""
+            <div key={label} className="border-b border-slate-100 pb-2">
+              <dt className="text-[11px] font-medium text-slate-500">{label}</dt>
+              <dd className="mt-0.5 flex items-center gap-1">
+                <span
+                  className={`text-slate-900 ${
+                    mono
+                      ? "font-mono text-xs font-medium tabular-nums"
+                      : "font-medium"
                   }`}
                 >
                   {value || "-"}
-                </p>
+                </span>
                 {copyable && <CopyButton value={value} />}
-              </div>
+              </dd>
             </div>
           ))}
-        </div>
+        </dl>
 
-        <div className="hidden print:flex justify-between pt-10 mt-6 border-t border-gray-300 text-xs text-gray-700">
+        <div className="hidden print:flex justify-between pt-10 mt-6 border-t border-slate-300 text-xs text-slate-700">
           <div>
-            <p className="border-t border-gray-500 pt-1 px-4">Depositor Signature</p>
+            <p className="border-t border-slate-500 pt-1 px-4">Depositor Signature</p>
           </div>
           <div>
-            <p className="border-t border-gray-500 pt-1 px-4">Authorised Signatory</p>
+            <p className="border-t border-slate-500 pt-1 px-4">Authorised Signatory</p>
           </div>
         </div>
       </div>

@@ -11,10 +11,10 @@ import {
   PanelLeftOpen,
   Settings,
   UserRound,
-  X,
 } from "lucide-react";
 import { navigation } from "../../config/navigation";
 import usePermission from "../../hooks/usePermission";
+import StaffProfileDrawer from "./StaffProfileDrawer";
 
 const BUSINESS_DATE_LABEL = new Date().toLocaleDateString("en-IN", {
   day: "2-digit",
@@ -204,61 +204,13 @@ export default function BankHeader({
       </header>
 
       {profileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-5 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <h2 className="text-base font-semibold text-slate-900">
-                Staff Profile
-              </h2>
-              <button
-                type="button"
-                onClick={() => setProfileOpen(false)}
-                className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="space-y-2.5 text-[13px]">
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500">Full Name</span>
-                <span className="font-medium text-slate-900">
-                  {user?.name || "-"}
-                </span>
-              </div>
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500">Email</span>
-                <span className="font-medium text-slate-900">
-                  {user?.email || "-"}
-                </span>
-              </div>
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500">Employee ID</span>
-                <span className="font-mono font-medium text-slate-900">
-                  {user?.employeeId || "-"}
-                </span>
-              </div>
-              <div className="flex justify-between border-b border-slate-100 pb-2">
-                <span className="text-slate-500">Branch Scope</span>
-                <span className="font-medium text-slate-900">{branchBadge}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-500">Role</span>
-                <span className="font-medium capitalize text-blue-900">
-                  {roleLabel}
-                </span>
-              </div>
-            </div>
-            <div className="flex justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setProfileOpen(false)}
-                className="rounded-md border border-slate-300 bg-white px-4 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <StaffProfileDrawer
+          user={user}
+          roleLabel={roleLabel}
+          branchBadge={branchBadge}
+          onLogout={onLogout}
+          onClose={() => setProfileOpen(false)}
+        />
       )}
     </>
   );

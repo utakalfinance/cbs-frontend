@@ -539,16 +539,14 @@ export default function Deposits() {
           subtitle={`${selectedDeposit.depositReference || "Deposit"}${selectedDeposit.customer?.fullName ? ` • ${selectedDeposit.customer.fullName}` : ""}`}
           onClose={() => setSelectedDeposit(null)}
         >
-          <div className="rounded-xl border border-slate-200/90 bg-white p-4 sm:p-5 shadow-2xs">
-            <DepositDetails
-              deposit={selectedDeposit}
-              onUpdated={(updated) => {
-                setSelectedDeposit(updated);
-                fetchDeposits(pagination.page, filters);
-              }}
-              onClose={() => setSelectedDeposit(null)}
-            />
-          </div>
+          <DepositDetails
+            deposit={selectedDeposit}
+            onUpdated={(updated) => {
+              setSelectedDeposit(updated);
+              fetchDeposits(pagination.page, filters);
+            }}
+            onClose={() => setSelectedDeposit(null)}
+          />
         </SideDrawer>
       )}
     </div>

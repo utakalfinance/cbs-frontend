@@ -13,8 +13,10 @@ export default function Employees() {
   const { can } = usePermission();
   const canCreate = can("employees.create");
   const canUpdate = can("employees.update");
+  const canViewBranches = can("branches.view");
 
   const [employees, setEmployees] = useState([]);
+  const [branches, setBranches] = useState([]);
   const [pagination, setPagination] = useState({
     page: 1,
     totalPages: 1,
@@ -92,6 +94,24 @@ export default function Employees() {
       cancelled = true;
     };
   }, [filters]);
+
+  useEffect(() => {
+    if (!canViewBranches) return;
+    let cancelled = false;
+
+    api
+      .get("/branches", { params: { status: "active", limit: 100 } })
+      .then((res) => {
+        if (!cancelled) setBranches(res.data?.data || []);
+      })
+      .catch(() => {
+        if (!cancelled) setBranches([]);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [canViewBranches]);
 
   const handleSave = async (payload) => {
     try {
@@ -285,7 +305,7 @@ export default function Employees() {
 
       {formModal && (
         <SideDrawer
-          variant="center"
+          variant="drawer"
           maxWidth="max-w-2xl"
           title={
             formModal === "create" ? "Register New Employee" : "Edit Employee"
@@ -295,6 +315,7 @@ export default function Employees() {
           <EmployeeForm
             key={formModal === "create" ? "create" : formModal?._id || "edit"}
             employee={formModal === "create" ? null : formModal}
+            branches={branches}
             loading={saving}
             onCancel={() => setFormModal(null)}
             onSubmit={handleSave}
@@ -304,7 +325,7 @@ export default function Employees() {
 
       {selectedEmployee && (
         <SideDrawer
-          variant="center"
+          variant="drawer"
           maxWidth="max-w-2xl"
           title="Employee Profile"
           subtitle={selectedEmployee.employeeId}

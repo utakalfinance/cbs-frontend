@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { CheckCircle, RefreshCw, XCircle } from "lucide-react";
+import { CheckCircle, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import PageHeader from "../components/common/PageHeader";
+import SideDrawer from "../components/common/SideDrawer";
 import StatusBadge from "../components/common/StatusBadge";
 import UnderlineTabs from "../components/common/UnderlineTabs";
+import CustomerDetails from "../components/customers/CustomerDetails";
 import {
   formatDateTime as formatDate,
   formatINR as formatAmount,
@@ -19,6 +21,11 @@ const QUEUE_TABS = [
     id: "reversals",
     label: "Pending Reversals",
     perm: ["deposits.reverse", "withdrawals.reverse", "transfers.reverse"],
+  },
+  {
+    id: "kyc",
+    label: "Pending KYC",
+    perm: ["customers.kyc_verify", "customers.view"],
   },
 ];
 
@@ -36,12 +43,14 @@ export default function PendingApprovals() {
     deposits: [],
     withdrawals: [],
     reversals: [],
+    kyc: [],
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [processingId, setProcessingId] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [dialogState, setDialogState] = useState(null);
+  const [kycReviewCustomer, setKycReviewCustomer] = useState(null);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const inFlightRef = useRef(false);
@@ -51,6 +60,7 @@ export default function PendingApprovals() {
   const canReverseDeposits = can("deposits.reverse");
   const canReverseWithdrawals = can("withdrawals.reverse");
   const canReverseTransfers = can("transfers.reverse");
+  const canViewPendingKyc = can("customers.kyc_verify") || can("customers.view");
 
   const fetchAllQueues = useCallback(
     async ({ silent = false } = {}) => {
@@ -64,7 +74,7 @@ export default function PendingApprovals() {
         }
         setError("");
 
-        const [depRes, wdRes, depRevRes, wdRevRes, trfRevRes] =
+        const [depRes, wdRes, depRevRes, wdRevRes, trfRevRes, kycRes] =
           await Promise.all([
             canViewDeposits
               ? api.get("/deposits", {
@@ -106,6 +116,11 @@ export default function PendingApprovals() {
                   },
                 })
               : Promise.resolve({ data: { data: [] } }),
+            canViewPendingKyc
+              ? api.get("/customers", {
+                  params: { kycStatus: "pending", page: 1, limit: 50 },
+                })
+              : Promise.resolve({ data: { data: [] } }),
           ]);
 
         const reversals = [
@@ -131,6 +146,7 @@ export default function PendingApprovals() {
           deposits: depRes.data?.data || [],
           withdrawals: wdRes.data?.data || [],
           reversals,
+          kyc: kycRes.data?.data || [],
         });
         setSelectedIds([]);
       } catch (err) {
@@ -149,6 +165,7 @@ export default function PendingApprovals() {
       canReverseDeposits,
       canReverseWithdrawals,
       canReverseTransfers,
+      canViewPendingKyc,
     ]
   );
 
@@ -170,7 +187,8 @@ export default function PendingApprovals() {
   const totalPending =
     queues.deposits.length +
     queues.withdrawals.length +
-    queues.reversals.length;
+    queues.reversals.length +
+    queues.kyc.length;
 
   const getReference = (item) =>
     item.depositReference ||
@@ -384,7 +402,7 @@ export default function PendingApprovals() {
     <div className="space-y-4">
       <PageHeader
         title="Pending Approvals"
-        subtitle={`Maker-checker authorization queue across Deposits, Withdrawals, and Reversals (${totalPending} pending).`}
+        subtitle={`Maker-checker authorization queue across Deposits, Withdrawals, Reversals, and KYC (${totalPending} pending).`}
         actions={
           <button
             type="button"
@@ -462,7 +480,82 @@ export default function PendingApprovals() {
           </div>
         ) : items.length === 0 ? (
           <div className="p-12 text-center text-xs text-slate-500">
-            No pending {activeTab} waiting for checker review.
+            No pending {activeTab === "kyc" ? "KYC verifications" : activeTab} waiting for checker review.
+          </div>
+        ) : activeTab === "kyc" ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[13px]">
+              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <tr>
+                  <th className="px-4 py-3">CIF / Membership</th>
+                  <th className="px-4 py-3">Customer</th>
+                  <th className="px-4 py-3">Branch</th>
+                  <th className="px-4 py-3">Documents</th>
+                  <th className="px-4 py-3">Created</th>
+                  <th className="px-4 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((cust) => {
+                  const docs = Array.isArray(cust.kycDocuments)
+                    ? cust.kycDocuments
+                    : [];
+                  const verifiedCount = docs.filter(
+                    (d) => d.reviewStatus === "verified"
+                  ).length;
+
+                  return (
+                    <tr
+                      key={cust._id}
+                      className="hover:bg-slate-50/80 transition-colors"
+                    >
+                      <td className="px-4 py-2.5">
+                        <div className="font-mono text-xs font-semibold text-blue-900">
+                          {cust.customerCode}
+                        </div>
+                        <div className="mt-0.5 text-[11px] text-slate-500">
+                          {cust.membershipId || "Walk-in CIF"}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="font-medium text-slate-900">
+                          {cust.fullName}
+                        </div>
+                        <div className="mt-0.5 font-mono text-[11px] text-slate-500">
+                          {cust.phone}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-slate-700">
+                        {cust.homeBranch?.branchName || "Unassigned"}
+                      </td>
+                      <td className="px-4 py-2.5 text-xs">
+                        <StatusBadge
+                          tone={docs.length > 0 ? "info" : "warning"}
+                          label={
+                            docs.length > 0
+                              ? `${docs.length} uploaded (${verifiedCount} verified)`
+                              : "No docs uploaded"
+                          }
+                        />
+                      </td>
+                      <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
+                        {formatDate(cust.createdAt)}
+                      </td>
+                      <td className="px-4 py-2.5 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => setKycReviewCustomer(cust)}
+                          className="inline-flex items-center gap-1.5 rounded-md bg-blue-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-800 transition-colors"
+                        >
+                          <ShieldCheck size={13} />
+                          Review &amp; Verify KYC
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -597,6 +690,26 @@ export default function PendingApprovals() {
         onConfirm={executeDialogConfirm}
         onCancel={() => setDialogState(null)}
       />
+
+      {kycReviewCustomer && (
+        <SideDrawer
+          variant="drawer"
+          maxWidth="max-w-4xl"
+          title="KYC Verification & Documents"
+          subtitle={`${kycReviewCustomer.fullName} • ${kycReviewCustomer.customerCode}`}
+          onClose={() => setKycReviewCustomer(null)}
+        >
+          <CustomerDetails
+            customer={kycReviewCustomer}
+            initialTab="kyc"
+            onUpdated={(updated) => {
+              setKycReviewCustomer(updated);
+              fetchAllQueues({ silent: true });
+            }}
+            onClose={() => setKycReviewCustomer(null)}
+          />
+        </SideDrawer>
+      )}
     </div>
   );
 }

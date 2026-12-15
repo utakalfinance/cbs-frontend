@@ -497,16 +497,14 @@ export default function Withdrawals() {
           subtitle={`${selectedWithdrawal.withdrawalReference || "Withdrawal"}${selectedWithdrawal.customer?.fullName ? ` • ${selectedWithdrawal.customer.fullName}` : ""}`}
           onClose={() => setSelectedWithdrawal(null)}
         >
-          <div className="rounded-lg border border-slate-200 bg-white p-4 sm:p-5">
-            <WithdrawalDetails
-              withdrawal={selectedWithdrawal}
-              onUpdated={(updated) => {
-                setSelectedWithdrawal(updated);
-                fetchWithdrawals(pagination.page, filters);
-              }}
-              onClose={() => setSelectedWithdrawal(null)}
-            />
-          </div>
+          <WithdrawalDetails
+            withdrawal={selectedWithdrawal}
+            onUpdated={(updated) => {
+              setSelectedWithdrawal(updated);
+              fetchWithdrawals(pagination.page, filters);
+            }}
+            onClose={() => setSelectedWithdrawal(null)}
+          />
         </SideDrawer>
       )}
     </div>

@@ -297,7 +297,7 @@ export default function Branches() {
 
       {formModal && (
         <SideDrawer
-          variant="center"
+          variant="drawer"
           maxWidth="max-w-2xl"
           title={formModal === "create" ? "Add New Branch" : "Edit Branch"}
           onClose={() => setFormModal(null)}
@@ -314,7 +314,7 @@ export default function Branches() {
 
       {selectedBranch && (
         <SideDrawer
-          variant="center"
+          variant="drawer"
           maxWidth="max-w-2xl"
           title="Branch Profile"
           subtitle={selectedBranch.branchCode}

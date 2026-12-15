@@ -26,7 +26,13 @@ const INITIAL_DOC_UPLOAD = {
   contentBase64: "",
 };
 
-function CustomerDetailsContent({ customer, branches, onUpdated, onClose }) {
+function CustomerDetailsContent({
+  customer,
+  branches,
+  initialTab = "profile",
+  onUpdated,
+  onClose,
+}) {
   const { can } = usePermission();
   const canManagePortal = can("customers.portal_manage");
   const canUnmaskPii = can("customers.unmask_pii");
@@ -35,7 +41,7 @@ function CustomerDetailsContent({ customer, branches, onUpdated, onClose }) {
   const canManageLifecycle = can("customers.lifecycle_manage");
   const canUpdateCustomer = can("customers.update");
 
-  const [activeTab, setActiveTab] = useState("profile");
+  const [activeTab, setActiveTab] = useState(() => initialTab || "profile");
   const [detailsOverride, setDetailsOverride] = useState(null);
   const [portfolio, setPortfolio] = useState(EMPTY_PORTFOLIO);
   const [loading360, setLoading360] = useState(Boolean(customer?._id));
@@ -50,6 +56,7 @@ function CustomerDetailsContent({ customer, branches, onUpdated, onClose }) {
 
   const [kycReason, setKycReason] = useState(customer?.kycRejectionReason || "");
   const [kycMode, setKycMode] = useState(customer?.kycMode || "in_person");
+  const [kycOvdRef, setKycOvdRef] = useState("");
   const [approvalRejectReason, setApprovalRejectReason] = useState("");
   const [lifecycleTarget, setLifecycleTarget] = useState(
     customer?.status || "active"
@@ -237,11 +244,15 @@ function CustomerDetailsContent({ customer, branches, onUpdated, onClose }) {
         api.patch(`/customers/${details._id}/kyc`, {
           kycStatus,
           kycMode,
+          ovdRef: kycStatus === "verified" ? kycOvdRef.trim() : "",
           rejectionReason: kycStatus === "rejected" ? kycReason : "",
         }),
       fallbackError: "Failed to update KYC status.",
       fallbackMessage: `KYC status updated to ${kycStatus}.`,
       setBusy: setKycSaving,
+      afterSuccess: () => {
+        if (kycStatus === "verified") setKycOvdRef("");
+      },
     });
 
   const handleFileSelect = (e) => {
@@ -424,6 +435,14 @@ function CustomerDetailsContent({ customer, branches, onUpdated, onClose }) {
               {details.membershipStatus === "active"
                 ? `Active (${details.membershipId || "₹200 Paid"})`
                 : details.membershipStatus || "none"}
+            </span>{" "}
+            • NetBanking:{" "}
+            <span className="font-medium text-gray-800">
+              {details.portalEnabled
+                ? "Enabled"
+                : details.user
+                  ? "Disabled"
+                  : "Not Issued"}
             </span>
           </p>
         </div>
@@ -510,6 +529,8 @@ function CustomerDetailsContent({ customer, branches, onUpdated, onClose }) {
           setDocReviewReason={setDocReviewReason}
           kycMode={kycMode}
           setKycMode={setKycMode}
+          kycOvdRef={kycOvdRef}
+          setKycOvdRef={setKycOvdRef}
           kycReason={kycReason}
           setKycReason={setKycReason}
           kycSaving={kycSaving}
@@ -558,6 +579,7 @@ function CustomerDetailsContent({ customer, branches, onUpdated, onClose }) {
 export default function CustomerDetails({
   customer,
   branches = [],
+  initialTab = "profile",
   onUpdated,
   onClose,
 }) {
@@ -565,9 +587,10 @@ export default function CustomerDetails({
 
   return (
     <CustomerDetailsContent
-      key={customer._id}
+      key={`${customer._id}-${initialTab || "profile"}`}
       customer={customer}
       branches={branches}
+      initialTab={initialTab}
       onUpdated={onUpdated}
       onClose={onClose}
     />
