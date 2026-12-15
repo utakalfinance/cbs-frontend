@@ -1,12 +1,4 @@
-import {
-  CalendarClock,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  FileText,
-  KeyRound,
-  PiggyBank,
-} from "lucide-react";
+import { CalendarClock, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { CopyButton, StatusBadge } from "./PortalShared";
 import {
   formatDate,
@@ -190,7 +182,14 @@ export default function PortalOverviewTab({
                             <StatusBadge status={acc.status} />
                           </td>
                           <td className="px-4 py-3 text-right text-xs tabular-nums text-slate-600 whitespace-nowrap">
-                            {formatINR(acc.withdrawableBalance ?? acc.balance)}
+                            <div>
+                              {formatINR(acc.withdrawableBalance ?? acc.balance)}
+                            </div>
+                            {Number(acc.minimumBalance || 0) > 0 && (
+                              <div className="text-[10px] text-slate-400">
+                                Min bal {formatINR(acc.minimumBalance)}
+                              </div>
+                            )}
                           </td>
                           <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900 whitespace-nowrap">
                             {formatINR(acc.availableBalance ?? acc.balance)}
@@ -426,53 +425,46 @@ export default function PortalOverviewTab({
           </div>
 
           <div className="rounded-lg border border-slate-200 bg-white overflow-hidden">
-            <div className="border-b border-slate-200 px-4 py-3">
-              <h2 className="text-sm font-semibold text-slate-900">
-                Quick Services
+            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3">
+              <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                <ShieldCheck size={15} className="text-blue-900" />
+                Account Limits &amp; KYC
               </h2>
-            </div>
-            <div className="divide-y divide-slate-100 text-xs">
-              <button
-                type="button"
-                onClick={() => onNavigateTab("accounts")}
-                className="w-full px-4 py-3 flex items-center justify-between text-slate-700 hover:bg-slate-50"
-              >
-                <span className="flex items-center gap-2 font-medium">
-                  <FileText size={14} className="text-blue-900" />
-                  Download Account Statement
-                </span>
-                <ChevronRight size={14} className="text-slate-400" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigateTab("products")}
-                className="w-full px-4 py-3 flex items-center justify-between text-slate-700 hover:bg-slate-50"
-              >
-                <span className="flex items-center gap-2 font-medium">
-                  <PiggyBank size={14} className="text-blue-900" />
-                  RD Installments &amp; Loan Schedule
-                </span>
-                <ChevronRight size={14} className="text-slate-400" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => onNavigateTab("profile")}
-                className="w-full px-4 py-3 flex items-center justify-between text-slate-700 hover:bg-slate-50"
-              >
-                <span className="flex items-center gap-2 font-medium">
-                  <KeyRound size={14} className="text-blue-900" />
-                  Change Password &amp; KYC Info
-                </span>
-                <ChevronRight size={14} className="text-slate-400" />
-              </button>
-            </div>
-
-            <div className="border-t border-slate-200 bg-slate-50/70 px-4 py-3 flex items-center justify-between text-xs">
-              <span className="text-slate-500">KYC Status</span>
               <StatusBadge status={overview.customer?.kycStatus} />
             </div>
+            {(() => {
+              const primaryOp = operativeAccounts[0] || null;
+              const product = primaryOp?.savingsProduct || null;
+              return (
+                <dl className="divide-y divide-slate-100 text-xs">
+                  <div className="flex items-center justify-between px-4 py-2.5">
+                    <dt className="text-slate-500">Savings Interest Rate</dt>
+                    <dd className="font-mono font-semibold text-slate-900 tabular-nums">
+                      {product?.interestRate !== undefined &&
+                      product?.interestRate !== null
+                        ? `${product.interestRate}% p.a.`
+                        : "-"}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-2.5">
+                    <dt className="text-slate-500">Minimum Balance</dt>
+                    <dd className="font-mono font-semibold text-slate-900 tabular-nums">
+                      {primaryOp
+                        ? formatINR(primaryOp.minimumBalance || 0)
+                        : "-"}
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between px-4 py-2.5">
+                    <dt className="text-slate-500">Daily Withdrawal Limit</dt>
+                    <dd className="font-mono font-semibold text-slate-900 tabular-nums">
+                      {product?.dailyWithdrawalLimitPaise
+                        ? formatINR(product.dailyWithdrawalLimitPaise / 100)
+                        : "-"}
+                    </dd>
+                  </div>
+                </dl>
+              );
+            })()}
           </div>
         </div>
       </div>

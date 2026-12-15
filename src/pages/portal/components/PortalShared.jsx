@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Eye, EyeOff } from "lucide-react";
 
 export { default as StatusBadge } from "../../../components/common/StatusBadge";
 
@@ -59,6 +59,12 @@ export function ForcePasswordBanner({
   pwdSaving,
   onSubmit,
 }) {
+  const [showPwd, setShowPwd] = useState({
+    current: false,
+    next: false,
+    confirm: false,
+  });
+
   return (
     <section className="rounded-lg border border-amber-300 bg-amber-50 p-5">
       <h2 className="text-sm font-semibold text-amber-950">
@@ -73,38 +79,78 @@ export function ForcePasswordBanner({
         onSubmit={onSubmit}
         className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-3"
       >
-        <input
-          type="password"
-          required
-          placeholder="Current temporary password"
-          value={pwdForm.currentPassword}
-          onChange={(e) =>
-            setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))
-          }
-          className="rounded-md border border-amber-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-900 focus:outline-none"
-        />
-        <input
-          type="password"
-          required
-          minLength={8}
-          placeholder="New password (min 8 chars)"
-          value={pwdForm.newPassword}
-          onChange={(e) =>
-            setPwdForm((p) => ({ ...p, newPassword: e.target.value }))
-          }
-          className="rounded-md border border-amber-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-900 focus:outline-none"
-        />
-        <input
-          type="password"
-          required
-          minLength={8}
-          placeholder="Confirm new password"
-          value={pwdForm.confirmPassword}
-          onChange={(e) =>
-            setPwdForm((p) => ({ ...p, confirmPassword: e.target.value }))
-          }
-          className="rounded-md border border-amber-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-blue-900 focus:outline-none"
-        />
+        <div className="relative">
+          <input
+            type={showPwd.current ? "text" : "password"}
+            required
+            placeholder="Current temporary password"
+            value={pwdForm.currentPassword}
+            onChange={(e) =>
+              setPwdForm((p) => ({ ...p, currentPassword: e.target.value }))
+            }
+            className="w-full rounded-md border border-amber-300 bg-white py-2 pl-3 pr-9 text-xs text-slate-900 focus:border-blue-900 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPwd((p) => ({ ...p, current: !p.current }))}
+            aria-label={
+              showPwd.current
+                ? "Hide current password"
+                : "Show current password"
+            }
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+          >
+            {showPwd.current ? <EyeOff size={14} /> : <Eye size={14} />}
+          </button>
+        </div>
+
+        <div className="relative">
+          <input
+            type={showPwd.next ? "text" : "password"}
+            required
+            minLength={8}
+            placeholder="New password (min 8 chars)"
+            value={pwdForm.newPassword}
+            onChange={(e) =>
+              setPwdForm((p) => ({ ...p, newPassword: e.target.value }))
+            }
+            className="w-full rounded-md border border-amber-300 bg-white py-2 pl-3 pr-9 text-xs text-slate-900 focus:border-blue-900 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPwd((p) => ({ ...p, next: !p.next }))}
+            aria-label={showPwd.next ? "Hide new password" : "Show new password"}
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+          >
+            {showPwd.next ? <EyeOff size={14} /> : <Eye size={14} />}
+          </button>
+        </div>
+
+        <div className="relative">
+          <input
+            type={showPwd.confirm ? "text" : "password"}
+            required
+            minLength={8}
+            placeholder="Confirm new password"
+            value={pwdForm.confirmPassword}
+            onChange={(e) =>
+              setPwdForm((p) => ({ ...p, confirmPassword: e.target.value }))
+            }
+            className="w-full rounded-md border border-amber-300 bg-white py-2 pl-3 pr-9 text-xs text-slate-900 focus:border-blue-900 focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPwd((p) => ({ ...p, confirm: !p.confirm }))}
+            aria-label={
+              showPwd.confirm
+                ? "Hide confirm password"
+                : "Show confirm password"
+            }
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+          >
+            {showPwd.confirm ? <EyeOff size={14} /> : <Eye size={14} />}
+          </button>
+        </div>
         {pwdError && (
           <p className="md:col-span-3 text-xs font-medium text-red-700">
             {pwdError}

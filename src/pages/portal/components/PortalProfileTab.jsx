@@ -1,4 +1,5 @@
-import { Building2, KeyRound, ShieldCheck, UserRound } from "lucide-react";
+import { useState } from "react";
+import { Building2, Eye, EyeOff, KeyRound, ShieldCheck, UserRound } from "lucide-react";
 import { CopyButton, StatusBadge } from "./PortalShared";
 import { formatDate, formatDateTime } from "./portalUtils";
 
@@ -13,6 +14,11 @@ export default function PortalProfileTab({
   onChangePassword,
 }) {
   const customer = overview.customer;
+  const [showPwd, setShowPwd] = useState({
+    current: false,
+    next: false,
+    confirm: false,
+  });
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -209,59 +215,103 @@ export default function PortalProfileTab({
               <label className="block text-xs font-medium text-slate-600 mb-1">
                 Current Password *
               </label>
-              <input
-                type="password"
-                required
-                value={pwdForm.currentPassword}
-                onChange={(e) =>
-                  setPwdForm((p) => ({
-                    ...p,
-                    currentPassword: e.target.value,
-                  }))
-                }
-                placeholder="Enter current password"
-                className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              />
+              <div className="relative">
+                <input
+                  type={showPwd.current ? "text" : "password"}
+                  required
+                  value={pwdForm.currentPassword}
+                  onChange={(e) =>
+                    setPwdForm((p) => ({
+                      ...p,
+                      currentPassword: e.target.value,
+                    }))
+                  }
+                  placeholder="Enter current password"
+                  className="w-full rounded border border-slate-300 py-2 pl-3 pr-9 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPwd((p) => ({ ...p, current: !p.current }))
+                  }
+                  aria-label={
+                    showPwd.current
+                      ? "Hide current password"
+                      : "Show current password"
+                  }
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                >
+                  {showPwd.current ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
                 New Password *
               </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={pwdForm.newPassword}
-                onChange={(e) =>
-                  setPwdForm((p) => ({
-                    ...p,
-                    newPassword: e.target.value,
-                  }))
-                }
-                placeholder="Enter new strong password"
-                className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              />
+              <div className="relative">
+                <input
+                  type={showPwd.next ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={pwdForm.newPassword}
+                  onChange={(e) =>
+                    setPwdForm((p) => ({
+                      ...p,
+                      newPassword: e.target.value,
+                    }))
+                  }
+                  placeholder="Enter new strong password"
+                  className="w-full rounded border border-slate-300 py-2 pl-3 pr-9 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPwd((p) => ({ ...p, next: !p.next }))}
+                  aria-label={
+                    showPwd.next ? "Hide new password" : "Show new password"
+                  }
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                >
+                  {showPwd.next ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-600 mb-1">
                 Confirm New Password *
               </label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                value={pwdForm.confirmPassword}
-                onChange={(e) =>
-                  setPwdForm((p) => ({
-                    ...p,
-                    confirmPassword: e.target.value,
-                  }))
-                }
-                placeholder="Re-enter new password"
-                className="w-full rounded border border-slate-300 px-3 py-2 text-sm"
-              />
+              <div className="relative">
+                <input
+                  type={showPwd.confirm ? "text" : "password"}
+                  required
+                  minLength={8}
+                  value={pwdForm.confirmPassword}
+                  onChange={(e) =>
+                    setPwdForm((p) => ({
+                      ...p,
+                      confirmPassword: e.target.value,
+                    }))
+                  }
+                  placeholder="Re-enter new password"
+                  className="w-full rounded border border-slate-300 py-2 pl-3 pr-9 text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    setShowPwd((p) => ({ ...p, confirm: !p.confirm }))
+                  }
+                  aria-label={
+                    showPwd.confirm
+                      ? "Hide confirm password"
+                      : "Show confirm password"
+                  }
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-slate-400 hover:text-slate-700"
+                >
+                  {showPwd.confirm ? <EyeOff size={15} /> : <Eye size={15} />}
+                </button>
+              </div>
             </div>
           </div>
 

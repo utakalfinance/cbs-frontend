@@ -1,32 +1,118 @@
 import { useEffect, useMemo, useState } from "react";
-import { Download, Printer, Search } from "lucide-react";
+import { FileText, Lock, Search } from "lucide-react";
 import api from "../../../lib/api";
 import BrandMark from "../../../components/common/BrandMark";
 import Pagination from "../../../components/common/Pagination";
 import SortHeader from "../../../components/common/SortHeader";
 import useTableSort from "../../../hooks/useTableSort";
 import { StatusBadge } from "./PortalShared";
-import {
-  downloadStatementCsv,
-  formatDateTime,
-  formatINR,
-} from "./portalUtils";
+import { formatDateTime, formatINR } from "./portalUtils";
 
 const STATEMENT_PAGE_SIZE = 25;
+
+const toLocalIsoDate = (d) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+const PERIOD_PRESETS = [
+  { id: "all", label: "All (Latest)" },
+  { id: "1m", label: "Last 1 Month" },
+  { id: "3m", label: "Last 3 Months" },
+  { id: "6m", label: "Last 6 Months" },
+  { id: "1y", label: "Last 1 Year" },
+  { id: "fy", label: "Current FY" },
+];
+
+const computePresetRange = (presetId) => {
+  const today = new Date();
+  const to = toLocalIsoDate(today);
+  if (presetId === "all") return { from: "", to: "" };
+
+  const start = new Date(today);
+  if (presetId === "1m") {
+    start.setMonth(start.getMonth() - 1);
+  } else if (presetId === "3m") {
+    start.setMonth(start.getMonth() - 3);
+  } else if (presetId === "6m") {
+    start.setMonth(start.getMonth() - 6);
+  } else if (presetId === "1y") {
+    start.setFullYear(start.getFullYear() - 1);
+  } else if (presetId === "fy") {
+    const fyStartYear =
+      today.getMonth() >= 3 ? today.getFullYear() : today.getFullYear() - 1;
+    start.setFullYear(fyStartYear, 3, 1);
+  }
+  return { from: toLocalIsoDate(start), to };
+};
 
 export default function PortalStatementsTab({
   accounts,
   selectedAccountId,
   onSelectAccountId,
   customer,
+  refreshTick = 0,
   onError,
 }) {
   const [statement, setStatement] = useState(null);
   const [stmtSearch, setStmtSearch] = useState("");
   const [stmtEntryType, setStmtEntryType] = useState("");
+  const [periodPreset, setPeriodPreset] = useState("all");
   const [stmtFromDate, setStmtFromDate] = useState("");
   const [stmtToDate, setStmtToDate] = useState("");
   const [stmtPage, setStmtPage] = useState(1);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState(false);
+  const [todayIso] = useState(() => toLocalIsoDate(new Date()));
+
+  const applyPeriodPreset = (presetId) => {
+    const { from, to } = computePresetRange(presetId);
+    setPeriodPreset(presetId);
+    setStmtFromDate(from);
+    setStmtToDate(to);
+    setStmtPage(1);
+  };
+
+  const handleDownloadProtectedPdf = async () => {
+    if (!selectedAccountId || downloadingPdf) return;
+    try {
+      setDownloadingPdf(true);
+      onError?.("");
+      const { data } = await api.get(
+        `/portal/accounts/${selectedAccountId}/statement/pdf`,
+        {
+          params: {
+            ...(stmtSearch.trim() ? { search: stmtSearch.trim() } : {}),
+            ...(stmtEntryType ? { entryType: stmtEntryType } : {}),
+            ...(stmtFromDate ? { fromDate: stmtFromDate } : {}),
+            ...(stmtToDate ? { toDate: stmtToDate } : {}),
+          },
+          responseType: "blob",
+        }
+      );
+
+      const blob = new Blob([data], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const dateStamp = new Date().toISOString().slice(0, 10).replaceAll("-", "");
+      link.href = url;
+      link.download = `Statement_${statement?.account?.accountNumber || "Account"}_${dateStamp}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setPdfNotice(true);
+    } catch (err) {
+      onError?.(
+        err.response?.data?.message ||
+          "Unable to download password-protected statement PDF"
+      );
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
 
   useEffect(() => {
     if (!selectedAccountId) return;
@@ -35,7 +121,13 @@ export default function PortalStatementsTab({
     (async () => {
       try {
         const { data } = await api.get(
-          `/portal/accounts/${selectedAccountId}/statement`
+          `/portal/accounts/${selectedAccountId}/statement`,
+          {
+            params: {
+              ...(stmtFromDate ? { fromDate: stmtFromDate } : {}),
+              ...(stmtToDate ? { toDate: stmtToDate } : {}),
+            },
+          }
         );
         if (!cancelled) {
           setStatement(data.data);
@@ -52,7 +144,7 @@ export default function PortalStatementsTab({
     return () => {
       cancelled = true;
     };
-  }, [selectedAccountId, onError]);
+  }, [selectedAccountId, stmtFromDate, stmtToDate, refreshTick, onError]);
 
   const filteredStatementEntries = useMemo(() => {
     const raw = statement?.entries || [];
@@ -162,6 +254,29 @@ export default function PortalStatementsTab({
       </div>
 
       <div className="no-print rounded-lg border border-slate-200 bg-white p-4 space-y-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            Statement Period:
+          </span>
+          {PERIOD_PRESETS.map((preset) => {
+            const active = periodPreset === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => applyPeriodPreset(preset.id)}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-blue-900 bg-blue-900 text-white"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                {preset.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
           <div className="relative lg:col-span-2">
             <Search
@@ -196,7 +311,9 @@ export default function PortalStatementsTab({
           <input
             type="date"
             value={stmtFromDate}
+            max={stmtToDate || todayIso}
             onChange={(e) => {
+              setPeriodPreset("custom");
               setStmtPage(1);
               setStmtFromDate(e.target.value);
             }}
@@ -207,7 +324,10 @@ export default function PortalStatementsTab({
           <input
             type="date"
             value={stmtToDate}
+            min={stmtFromDate || undefined}
+            max={todayIso}
             onChange={(e) => {
+              setPeriodPreset("custom");
               setStmtPage(1);
               setStmtToDate(e.target.value);
             }}
@@ -226,6 +346,7 @@ export default function PortalStatementsTab({
               <button
                 type="button"
                 onClick={() => {
+                  setPeriodPreset("all");
                   setStmtPage(1);
                   setStmtSearch("");
                   setStmtEntryType("");
@@ -239,31 +360,45 @@ export default function PortalStatementsTab({
             )}
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              disabled={sortedStatementEntries.length === 0}
-              onClick={() =>
-                downloadStatementCsv({
-                  statement,
-                  entries: sortedStatementEntries,
-                })
-              }
-              className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              disabled={!statement?.account || downloadingPdf}
+              onClick={handleDownloadProtectedPdf}
+              className="flex items-center gap-1.5 rounded-md bg-blue-900 px-3.5 py-1.5 text-xs font-medium text-white hover:bg-blue-800 disabled:opacity-50 transition-colors"
             >
-              <Download size={14} />
-              Download CSV
-            </button>
-            <button
-              type="button"
-              disabled={!statement?.account}
-              onClick={() => window.print()}
-              className="flex items-center gap-1.5 rounded border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
-            >
-              <Printer size={14} />
-              Print Statement
+              <FileText size={14} />
+              {downloadingPdf ? "Generating PDF..." : "Download PDF"}
             </button>
           </div>
+        </div>
+
+        <div
+          className={`flex items-start justify-between gap-2 rounded-md border px-3 py-2 text-[11px] ${
+            pdfNotice
+              ? "border-blue-200 bg-blue-50 text-blue-900"
+              : "border-slate-200 bg-slate-50/70 text-slate-600"
+          }`}
+        >
+          <span className="flex items-start gap-1.5">
+            <Lock size={13} className="mt-0.5 shrink-0 text-blue-900" />
+            <span>
+              <strong>PDF Statement Password:</strong> First 4 letters of your
+              name in UPPERCASE (excluding Mr/Ms/Mrs) + DOB in{" "}
+              <span className="font-mono font-semibold">DDMM</span> format (e.g.{" "}
+              <span className="font-mono font-semibold">SONI1005</span>).
+              {pdfNotice ? " Your protected PDF has been downloaded." : ""}
+            </span>
+          </span>
+          {pdfNotice && (
+            <button
+              type="button"
+              onClick={() => setPdfNotice(false)}
+              className="shrink-0 font-medium text-blue-900 hover:underline"
+            >
+              Dismiss
+            </button>
+          )}
         </div>
       </div>
 

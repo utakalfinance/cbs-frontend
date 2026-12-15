@@ -79,6 +79,7 @@ export default function CustomerPortal() {
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [refreshTick, setRefreshTick] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
@@ -122,6 +123,7 @@ export default function CustomerPortal() {
       setError("");
       const bundle = await fetchPortalBundle();
       applyPortalBundle(bundle);
+      setRefreshTick((t) => t + 1);
     } catch (err) {
       setError(err.response?.data?.message || "Unable to load customer portal");
     } finally {
@@ -319,6 +321,7 @@ export default function CustomerPortal() {
             <ForcePasswordBanner
               pwdForm={pwdForm}
               setPwdForm={setPwdForm}
+              pwdError={error}
               pwdSaving={pwdSaving}
               onSubmit={handleChangePassword}
             />
@@ -353,6 +356,7 @@ export default function CustomerPortal() {
                   selectedAccountId={selectedAccountId}
                   onSelectAccountId={setSelectedAccountId}
                   customer={overview?.customer}
+                  refreshTick={refreshTick}
                   onError={setError}
                 />
               )}
