@@ -393,6 +393,7 @@ export default function DailyCollections({ embeddedInPortal = false }) {
             setBanner(msg);
             setShowNewBatch(false);
             fetchBatches();
+            window.dispatchEvent(new Event("cbs:daily-collections-updated"));
           }}
         />
       )}
@@ -408,6 +409,7 @@ export default function DailyCollections({ embeddedInPortal = false }) {
             setSelectedBatch(nextBatch);
             setBanner(msg);
             fetchBatches();
+            window.dispatchEvent(new Event("cbs:daily-collections-updated"));
           }}
         />
       )}

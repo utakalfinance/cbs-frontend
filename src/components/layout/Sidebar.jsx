@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import {
   ArrowLeftRight,
@@ -7,6 +8,7 @@ import {
   ClipboardList,
   HandCoins,
   Home,
+  LogOut,
   PiggyBank,
   Settings,
   ShieldCheck,
@@ -19,6 +21,7 @@ import {
 } from "lucide-react";
 import { NAV_GROUPS, navigation } from "../../config/navigation";
 import usePermission from "../../hooks/usePermission";
+import api from "../../lib/api";
 import BrandMark from "../common/BrandMark";
 
 const ITEM_ICONS = {
@@ -41,12 +44,51 @@ const ITEM_ICONS = {
 
 export default function Sidebar({
   user,
+  onLogout,
   collapsed = false,
   mobileOpen = false,
   onCloseMobile,
 }) {
   const { can } = usePermission();
   const location = useLocation();
+  const [pendingCollectionsCount, setPendingCollectionsCount] = useState(0);
+
+  const canViewDailyCollections = can("daily_collections.view");
+
+  useEffect(() => {
+    if (!canViewDailyCollections) return undefined;
+
+    let cancelled = false;
+    const fetchPendingCount = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const { data } = await api.get("/daily-collections", {
+          params: { status: "pending_approval", page: 1, limit: 1 },
+        });
+        if (!cancelled) {
+          const total = Number(data?.pagination?.total ?? 0);
+          setPendingCollectionsCount(Number.isFinite(total) ? total : 0);
+        }
+      } catch {
+        // Keep last known count on transient errors
+      }
+    };
+
+    fetchPendingCount();
+    const intervalId = setInterval(fetchPendingCount, 30000);
+    window.addEventListener("focus", fetchPendingCount);
+    window.addEventListener("cbs:daily-collections-updated", fetchPendingCount);
+
+    return () => {
+      cancelled = true;
+      clearInterval(intervalId);
+      window.removeEventListener("focus", fetchPendingCount);
+      window.removeEventListener(
+        "cbs:daily-collections-updated",
+        fetchPendingCount
+      );
+    };
+  }, [canViewDailyCollections, location.pathname]);
 
   const visibleItems = navigation.filter((item) => can(item.permission));
 
@@ -125,12 +167,24 @@ export default function Sidebar({
               {items.map((item) => {
                 const Icon = ITEM_ICONS[item.icon] || Home;
                 const active = isActive(item.path);
+                const badgeCount =
+                  item.path === "/dashboard/daily-collections"
+                    ? pendingCollectionsCount
+                    : 0;
+                const badgeLabel = badgeCount > 99 ? "99+" : String(badgeCount);
+
                 return (
                   <li key={item.path}>
                     <Link
                       to={item.path}
                       onClick={onCloseMobile}
-                      title={isCollapsed ? item.title : undefined}
+                      title={
+                        isCollapsed
+                          ? badgeCount > 0
+                            ? `${item.title} (${badgeCount} pending)`
+                            : item.title
+                          : undefined
+                      }
                       className={`group relative flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
                         isCollapsed ? "justify-center" : ""
                       } ${
@@ -151,7 +205,23 @@ export default function Sidebar({
                         }`}
                       />
                       {!isCollapsed && (
-                        <span className="truncate">{item.title}</span>
+                        <span className="truncate flex-1">{item.title}</span>
+                      )}
+                      {badgeCount > 0 && !isCollapsed && (
+                        <span
+                          aria-label={`${badgeCount} pending collections`}
+                          className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full border border-amber-400/35 bg-amber-500/20 px-1.5 text-[11px] font-semibold text-amber-300 tabular-nums"
+                        >
+                          {badgeLabel}
+                        </span>
+                      )}
+                      {badgeCount > 0 && isCollapsed && (
+                        <span
+                          aria-label={`${badgeCount} pending collections`}
+                          className="absolute top-1 right-1 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-[#0B192C] tabular-nums"
+                        >
+                          {badgeLabel}
+                        </span>
                       )}
                     </Link>
                   </li>
@@ -162,22 +232,42 @@ export default function Sidebar({
         ))}
       </nav>
 
-      {/* Operational Scope Footer */}
-      {!isCollapsed && (
-        <div className="shrink-0 border-t border-slate-800/80 px-4 py-3 text-[11px] text-slate-400">
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate font-medium text-slate-300">
-              {branchLabel}
-            </span>
-            <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300 uppercase">
-              CBS
-            </span>
+      {/* Operational Scope & Logout Footer */}
+      <div className="shrink-0 border-t border-slate-800/80 p-2.5">
+        {!isCollapsed && (
+          <div className="px-2 pb-2.5 mb-2 border-b border-slate-800/70 text-[11px] text-slate-400">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate font-medium text-slate-300">
+                {branchLabel}
+              </span>
+              <span className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300 uppercase">
+                CBS
+              </span>
+            </div>
+            <p className="mt-0.5 capitalize text-slate-500 truncate">
+              {user?.role ? user.role.replaceAll("_", " ") : "Staff Session"}
+            </p>
           </div>
-          <p className="mt-0.5 capitalize text-slate-500 truncate">
-            {user?.role ? user.role.replaceAll("_", " ") : "Staff Session"}
-          </p>
-        </div>
-      )}
+        )}
+
+        {onLogout && (
+          <button
+            type="button"
+            onClick={() => {
+              onCloseMobile?.();
+              onLogout();
+            }}
+            title={isCollapsed ? "Logout" : undefined}
+            aria-label="Logout"
+            className={`flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-[13px] font-medium text-slate-300 hover:bg-red-500/10 hover:text-red-300 transition-colors ${
+              isCollapsed ? "justify-center" : ""
+            }`}
+          >
+            <LogOut size={16} className="shrink-0" />
+            {!isCollapsed && <span>Logout</span>}
+          </button>
+        )}
+      </div>
     </div>
   );
 

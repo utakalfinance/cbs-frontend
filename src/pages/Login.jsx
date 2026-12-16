@@ -4,7 +4,6 @@ import {
   AlertCircle,
   AlertTriangle,
   ArrowLeft,
-  Building2,
   CheckCircle2,
   Eye,
   EyeOff,
@@ -13,7 +12,6 @@ import {
   Lock,
   Mail,
   ShieldCheck,
-  User,
 } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import api from "../lib/api";
@@ -30,7 +28,6 @@ const Login = () => {
 
   // "login" | "forgot_email" | "forgot_reset"
   const [mode, setMode] = useState("login");
-  const [portalType, setPortalType] = useState("customer"); // "customer" | "staff"
 
   const [form, setForm] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
@@ -74,11 +71,6 @@ const Login = () => {
     }
   };
 
-  const handlePortalSwitch = (nextType) => {
-    setPortalType(nextType);
-    setError("");
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -87,7 +79,7 @@ const Login = () => {
     setLoading(true);
 
     try {
-      const data = await login({ ...form, portalType });
+      const data = await login(form);
       const target = ["customer", "associate"].includes(data?.user?.role)
         ? "/portal"
         : "/dashboard";
@@ -196,8 +188,6 @@ const Login = () => {
     }
   };
 
-  const isCustomerTab = portalType === "customer";
-
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-[#F4F6F9] px-4 py-10">
       <div className="w-full max-w-md overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
@@ -240,51 +230,12 @@ const Login = () => {
 
           {mode === "login" && (
             <>
-              <div
-                role="tablist"
-                aria-label="Portal type"
-                className="mb-5 grid grid-cols-2 rounded-md border border-slate-200 bg-slate-100 p-1"
-              >
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={isCustomerTab}
-                  onClick={() => handlePortalSwitch("customer")}
-                  className={`flex items-center justify-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition ${
-                    isCustomerTab
-                      ? "bg-white text-slate-900 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <User size={13} />
-                  <span>Customer NetBanking</span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={!isCustomerTab}
-                  onClick={() => handlePortalSwitch("staff")}
-                  className={`flex items-center justify-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition ${
-                    !isCustomerTab
-                      ? "bg-white text-slate-900 shadow-xs"
-                      : "text-slate-600 hover:text-slate-900"
-                  }`}
-                >
-                  <Building2 size={13} />
-                  <span>Staff CBS</span>
-                </button>
-              </div>
-
               <div className="mb-5">
                 <h1 className="text-lg font-semibold text-slate-900">
-                  {isCustomerTab
-                    ? "Personal NetBanking Sign In"
-                    : "Staff CBS Sign In"}
+                  Sign in to workspace
                 </h1>
                 <p className="mt-1 text-xs text-slate-500">
-                  {isCustomerTab
-                    ? "Access your accounts, passbook, statements, deposits, and loans."
-                    : "Sign in with your authorized branch or head-office staff credentials."}
+                  Enter your registered staff or member credentials to continue.
                 </p>
               </div>
 
@@ -309,11 +260,7 @@ const Login = () => {
                       onChange={handleChange}
                       required
                       autoComplete="username"
-                      placeholder={
-                        isCustomerTab
-                          ? "customer@email.com"
-                          : "staff@newutkalfinance.com"
-                      }
+                      placeholder="name@newutkalfinance.com"
                       className="w-full rounded-md border border-slate-300 bg-white py-2 pl-9 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-900 focus:ring-2 focus:ring-blue-100"
                     />
                   </div>

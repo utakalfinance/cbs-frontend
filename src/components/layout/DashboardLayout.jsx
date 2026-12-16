@@ -12,6 +12,7 @@ export default function DashboardLayout({ user, onLogout, children }) {
     <div className="min-h-screen flex bg-[#F4F6F9] text-slate-900">
       <Sidebar
         user={user}
+        onLogout={onLogout}
         collapsed={sidebarCollapsed}
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
