@@ -15,6 +15,7 @@ export default function SourceAccountSelector({
   accountQuery,
   searchingAccounts,
   accounts,
+  accountsTotal = 0,
   onClearSelectedAccount,
   onAccountQueryChange,
   onSelectAccount,
@@ -149,41 +150,53 @@ export default function SourceAccountSelector({
             />
           </div>
 
-          <div className="max-h-40 overflow-y-auto rounded-lg border border-gray-200 divide-y divide-gray-100 bg-white">
-            {searchingAccounts ? (
-              <p className="p-3 text-xs text-gray-500">Searching accounts...</p>
-            ) : accounts.length === 0 ? (
-              <p className="p-3 text-xs text-gray-500">
-                No debit-eligible accounts matched your query.
-              </p>
-            ) : (
-              accounts.map((account) => (
-                <button
-                  key={account._id}
-                  type="button"
-                  onClick={() => onSelectAccount(account)}
-                  className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-blue-50"
-                >
-                  <div>
-                    <span className="font-mono font-semibold text-gray-900">
-                      {account.accountNumber}
-                    </span>{" "}
-                    <span className="text-gray-700">
-                      — {account.customer?.fullName || "Unlinked Customer"}
-                    </span>
-                    <div className="text-[11px] text-gray-500">
-                      {account.accountType} • Branch{" "}
-                      {account.branch?.branchCode || "—"} •{" "}
-                      <span className="capitalize">{account.status}</span>
-                    </div>
-                  </div>
-                  <span className="font-semibold text-gray-900 tabular-nums">
-                    {formatBalance(account.balance ?? 0)}
-                  </span>
-                </button>
-              ))
-            )}
-          </div>
+          {accountQuery.trim().length < 2 ? (
+            <p className="text-[11px] text-slate-500">
+              Enter at least 2 characters (account number, customer name, or CIF) to search operative Savings/Current accounts.
+            </p>
+          ) : (
+            <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-200 divide-y divide-gray-100 bg-white">
+              {searchingAccounts ? (
+                <p className="p-3 text-xs text-gray-500">Searching accounts...</p>
+              ) : accounts.length === 0 ? (
+                <p className="p-3 text-xs text-gray-500">
+                  No debit-eligible operative accounts matched &ldquo;{accountQuery.trim()}&rdquo;.
+                </p>
+              ) : (
+                <>
+                  {accounts.map((account) => (
+                    <button
+                      key={account._id}
+                      type="button"
+                      onClick={() => onSelectAccount(account)}
+                      className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-blue-50"
+                    >
+                      <div>
+                        <span className="font-mono font-semibold text-gray-900">
+                          {account.accountNumber}
+                        </span>{" "}
+                        <span className="text-gray-700">
+                          — {account.customer?.fullName || "Unlinked Customer"}
+                        </span>
+                        <div className="text-[11px] text-gray-500 capitalize">
+                          {account.accountType} • Branch{" "}
+                          {account.branch?.branchCode || "—"} • {account.status}
+                        </div>
+                      </div>
+                      <span className="font-semibold text-gray-900 tabular-nums">
+                        {formatBalance(account.balance ?? 0)}
+                      </span>
+                    </button>
+                  ))}
+                  {accountsTotal > accounts.length && (
+                    <p className="bg-slate-50 px-3 py-1.5 text-[11px] text-slate-500">
+                      Showing top {accounts.length} of {accountsTotal} matching accounts — type more to refine.
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

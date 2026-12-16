@@ -21,22 +21,28 @@ export default function WithdrawalForm({ onSuccess, onCancel }) {
 
   const [accountQuery, setAccountQuery] = useState("");
   const [accounts, setAccounts] = useState([]);
+  const [accountsTotal, setAccountsTotal] = useState(0);
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [balanceInfo, setBalanceInfo] = useState(null);
   const [loadingBalance, setLoadingBalance] = useState(false);
-  const [searchingAccounts, setSearchingAccounts] = useState(true);
+  const [searchingAccounts, setSearchingAccounts] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey);
 
   useEffect(() => {
+    const trimmed = accountQuery.trim();
+    if (trimmed.length < 2) {
+      return undefined;
+    }
+
     let ignore = false;
     const timer = setTimeout(async () => {
       try {
         const response = await api.get("/accounts", {
           params: {
-            search: accountQuery.trim() || undefined,
+            search: trimmed,
             page: 1,
             limit: 20,
           },
@@ -44,11 +50,13 @@ export default function WithdrawalForm({ onSuccess, onCancel }) {
         if (!ignore) {
           const rows = (response.data.data || []).filter(
             (acc) =>
+              ["savings", "current"].includes(acc.accountType) &&
               !["pending", "rejected", "closed", "dormant"].includes(
                 acc.status
               ) && !(acc.status === "frozen" && acc.freezeType !== "credit_freeze")
           );
           setAccounts(rows);
+          setAccountsTotal(response.data?.pagination?.total ?? rows.length);
         }
       } catch (err) {
         if (!ignore) {
@@ -248,6 +256,7 @@ export default function WithdrawalForm({ onSuccess, onCancel }) {
         accountQuery={accountQuery}
         searchingAccounts={searchingAccounts}
         accounts={accounts}
+        accountsTotal={accountsTotal}
         onClearSelectedAccount={() => {
           setSelectedAccount(null);
           setBalanceInfo(null);
@@ -258,8 +267,14 @@ export default function WithdrawalForm({ onSuccess, onCancel }) {
           }));
         }}
         onAccountQueryChange={(val) => {
-          setSearchingAccounts(true);
           setAccountQuery(val);
+          if (val.trim().length >= 2) {
+            setSearchingAccounts(true);
+          } else {
+            setSearchingAccounts(false);
+            setAccounts([]);
+            setAccountsTotal(0);
+          }
         }}
         onSelectAccount={handleSelectAccount}
       />

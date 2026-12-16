@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
-  Building2,
-  CalendarDays,
   ChevronDown,
-  ClipboardCheck,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -53,16 +50,11 @@ export default function BankHeader({
       : location.pathname.startsWith(item.path)
   );
 
-  const canApprove = can([
-    "deposits.approve",
-    "withdrawals.approve",
-    "transfers.approve",
-  ]);
   const roleLabel = user?.role ? user.role.replaceAll("_", " ") : "Staff";
   const branchBadge = user?.branchCode
     ? `Branch: ${user.branchCode}`
     : ["super_admin", "auditor"].includes(user?.role)
-      ? "HO • All Branches"
+      ? "HO · All Branches"
       : "Unassigned Branch";
 
   return (
@@ -74,7 +66,7 @@ export default function BankHeader({
               type="button"
               onClick={onOpenMobileMenu}
               aria-label="Open navigation menu"
-              className="lg:hidden rounded-md border border-slate-200 p-1.5 text-slate-600 hover:bg-slate-50 hover:text-slate-900"
+              className="lg:hidden rounded-md p-1.5 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
             >
               <Menu size={17} />
             </button>
@@ -84,7 +76,7 @@ export default function BankHeader({
               onClick={onToggleSidebar}
               aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
               title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="hidden lg:inline-flex rounded-md border border-slate-200 p-1.5 text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition-colors"
+              className="hidden lg:inline-flex rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-900 transition-colors"
             >
               {sidebarCollapsed ? (
                 <PanelLeftOpen size={16} />
@@ -104,42 +96,34 @@ export default function BankHeader({
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {canApprove && location.pathname !== "/dashboard/pending-approvals" && (
-              <Link
-                to="/dashboard/pending-approvals"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 hover:bg-amber-100/70 transition-colors"
-              >
-                <ClipboardCheck size={13} />
-                <span>Checker Queue</span>
-              </Link>
-            )}
+          <div className="flex items-center gap-3">
+            <span className="hidden md:inline text-xs font-medium text-slate-700">
+              {branchBadge}
+            </span>
 
-            <div className="hidden md:flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700">
-              <Building2 size={13} className="text-blue-900" />
-              <span>{branchBadge}</span>
-            </div>
+            <span className="hidden xl:inline-block h-4 w-px bg-slate-200" />
 
-            <div className="hidden xl:flex items-center gap-1.5 border-l border-slate-200 pl-2.5 text-xs text-slate-500 tabular-nums">
-              <CalendarDays size={13} />
-              <span>{BUSINESS_DATE_LABEL}</span>
-            </div>
+            <span className="hidden xl:inline text-xs text-slate-500 tabular-nums">
+              {BUSINESS_DATE_LABEL}
+            </span>
+
+            <span className="hidden md:inline-block h-4 w-px bg-slate-200" />
 
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
                 onClick={() => setMenuOpen((prev) => !prev)}
-                className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2.5 py-1 hover:bg-slate-50 transition-colors"
+                className="flex items-center gap-2 rounded-md px-2 py-1 hover:bg-slate-100 transition-colors"
                 aria-label="Open user menu"
               >
-                <div className="w-6 h-6 rounded bg-[#0B192C] text-white flex items-center justify-center text-[11px] font-semibold">
+                <div className="w-7 h-7 rounded-md bg-[#0B192C] text-white flex items-center justify-center text-xs font-semibold">
                   {(user?.name || "U").charAt(0).toUpperCase()}
                 </div>
                 <div className="hidden sm:block text-left leading-tight">
-                  <p className="text-xs font-semibold text-slate-900 max-w-32 truncate">
+                  <p className="text-xs font-semibold text-slate-900 max-w-36 truncate">
                     {user?.name || "User"}
                   </p>
-                  <p className="text-[10px] text-slate-500 capitalize">
+                  <p className="text-[11px] text-slate-500 capitalize">
                     {roleLabel}
                   </p>
                 </div>

@@ -44,20 +44,26 @@ export default function DepositForm({ onSuccess, onCancel }) {
 
   const [accountQuery, setAccountQuery] = useState("");
   const [accounts, setAccounts] = useState([]);
+  const [accountsTotal, setAccountsTotal] = useState(0);
   const [selectedAccount, setSelectedAccount] = useState(null);
-  const [searchingAccounts, setSearchingAccounts] = useState(true);
+  const [searchingAccounts, setSearchingAccounts] = useState(false);
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [idempotencyKey, setIdempotencyKey] = useState(createIdempotencyKey);
 
   useEffect(() => {
+    const trimmed = accountQuery.trim();
+    if (trimmed.length < 2) {
+      return undefined;
+    }
+
     let ignore = false;
     const timer = setTimeout(async () => {
       try {
         const response = await api.get("/accounts", {
           params: {
-            search: accountQuery.trim() || undefined,
+            search: trimmed,
             page: 1,
             limit: 20,
           },
@@ -65,10 +71,12 @@ export default function DepositForm({ onSuccess, onCancel }) {
         if (!ignore) {
           const rows = (response.data.data || []).filter(
             (acc) =>
+              ["savings", "current"].includes(acc.accountType) &&
               !["pending", "rejected", "closed"].includes(acc.status) &&
               !(acc.status === "frozen" && acc.freezeType !== "debit_freeze")
           );
           setAccounts(rows);
+          setAccountsTotal(response.data?.pagination?.total ?? rows.length);
         }
       } catch (err) {
         if (!ignore) {
@@ -341,48 +349,68 @@ export default function DepositForm({ onSuccess, onCancel }) {
                 type="text"
                 value={accountQuery}
                 onChange={(e) => {
-                  setSearchingAccounts(true);
-                  setAccountQuery(e.target.value);
+                  const val = e.target.value;
+                  setAccountQuery(val);
+                  if (val.trim().length >= 2) {
+                    setSearchingAccounts(true);
+                  } else {
+                    setSearchingAccounts(false);
+                    setAccounts([]);
+                    setAccountsTotal(0);
+                  }
                 }}
                 placeholder="Type account number (KNB...), customer name, or CIF..."
                 className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm"
               />
             </div>
 
-            <div className="max-h-40 overflow-y-auto rounded-lg border border-gray-200 divide-y divide-gray-100 bg-white">
-              {searchingAccounts ? (
-                <p className="p-3 text-xs text-gray-500">Searching accounts...</p>
-              ) : accounts.length === 0 ? (
-                <p className="p-3 text-xs text-gray-500">
-                  No credit-eligible accounts matched your query.
-                </p>
-              ) : (
-                accounts.map((account) => (
-                  <button
-                    key={account._id}
-                    type="button"
-                    onClick={() => handleSelectAccount(account)}
-                    className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-blue-50"
-                  >
-                    <div>
-                      <span className="font-mono font-semibold text-gray-900">
-                        {account.accountNumber}
-                      </span>{" "}
-                      <span className="text-gray-700">
-                        — {account.customer?.fullName || "Unlinked Customer"}
-                      </span>
-                      <div className="text-[11px] text-gray-500">
-                        {account.accountType} • Branch {account.branch?.branchCode || "—"} •{" "}
-                        <span className="capitalize">{account.status}</span>
-                      </div>
-                    </div>
-                    <span className="font-semibold text-gray-900 tabular-nums">
-                      {formatBalance(account.balance ?? 0)}
-                    </span>
-                  </button>
-                ))
-              )}
-            </div>
+            {accountQuery.trim().length < 2 ? (
+              <p className="text-[11px] text-slate-500">
+                Enter at least 2 characters (account number, customer name, or CIF) to search operative Savings/Current accounts.
+              </p>
+            ) : (
+              <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-200 divide-y divide-gray-100 bg-white">
+                {searchingAccounts ? (
+                  <p className="p-3 text-xs text-gray-500">Searching accounts...</p>
+                ) : accounts.length === 0 ? (
+                  <p className="p-3 text-xs text-gray-500">
+                    No credit-eligible operative accounts matched &ldquo;{accountQuery.trim()}&rdquo;.
+                  </p>
+                ) : (
+                  <>
+                    {accounts.map((account) => (
+                      <button
+                        key={account._id}
+                        type="button"
+                        onClick={() => handleSelectAccount(account)}
+                        className="w-full flex items-center justify-between gap-2 px-3 py-2 text-left text-xs hover:bg-blue-50"
+                      >
+                        <div>
+                          <span className="font-mono font-semibold text-gray-900">
+                            {account.accountNumber}
+                          </span>{" "}
+                          <span className="text-gray-700">
+                            — {account.customer?.fullName || "Unlinked Customer"}
+                          </span>
+                          <div className="text-[11px] text-gray-500 capitalize">
+                            {account.accountType} • Branch {account.branch?.branchCode || "—"} •{" "}
+                            {account.status}
+                          </div>
+                        </div>
+                        <span className="font-semibold text-gray-900 tabular-nums">
+                          {formatBalance(account.balance ?? 0)}
+                        </span>
+                      </button>
+                    ))}
+                    {accountsTotal > accounts.length && (
+                      <p className="bg-slate-50 px-3 py-1.5 text-[11px] text-slate-500">
+                        Showing top {accounts.length} of {accountsTotal} matching accounts — type more to refine.
+                      </p>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
           </div>
         )}
       </div>
