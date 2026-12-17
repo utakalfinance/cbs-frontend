@@ -52,43 +52,69 @@ export default function Sidebar({
   const { can } = usePermission();
   const location = useLocation();
   const [pendingCollectionsCount, setPendingCollectionsCount] = useState(0);
+  const [pendingApprovalsCount, setPendingApprovalsCount] = useState(0);
 
   const canViewDailyCollections = can("daily_collections.view");
+  const canViewPendingApprovals = can([
+    "deposits.approve",
+    "withdrawals.approve",
+    "transfers.approve",
+    "loans.approve",
+  ]);
 
   useEffect(() => {
-    if (!canViewDailyCollections) return undefined;
+    if (!canViewDailyCollections && !canViewPendingApprovals) return undefined;
 
     let cancelled = false;
-    const fetchPendingCount = async () => {
+    const fetchBadgeCounts = async () => {
       if (document.visibilityState === "hidden") return;
       try {
-        const { data } = await api.get("/daily-collections", {
-          params: { status: "pending_approval", page: 1, limit: 1 },
-        });
+        const [dcRes, paRes] = await Promise.all([
+          canViewDailyCollections
+            ? api.get("/daily-collections", {
+                params: { status: "pending_approval", page: 1, limit: 1 },
+              })
+            : Promise.resolve(null),
+          canViewPendingApprovals
+            ? api.get("/auth/pending-counts")
+            : Promise.resolve(null),
+        ]);
+
         if (!cancelled) {
-          const total = Number(data?.pagination?.total ?? 0);
-          setPendingCollectionsCount(Number.isFinite(total) ? total : 0);
+          if (dcRes) {
+            const total = Number(dcRes.data?.pagination?.total ?? 0);
+            setPendingCollectionsCount(Number.isFinite(total) ? total : 0);
+          }
+          if (paRes) {
+            const total = Number(paRes.data?.data?.total ?? 0);
+            setPendingApprovalsCount(Number.isFinite(total) ? total : 0);
+          }
         }
       } catch {
-        // Keep last known count on transient errors
+        // Keep last known counts on transient errors
       }
     };
 
-    fetchPendingCount();
-    const intervalId = setInterval(fetchPendingCount, 30000);
-    window.addEventListener("focus", fetchPendingCount);
-    window.addEventListener("cbs:daily-collections-updated", fetchPendingCount);
+    fetchBadgeCounts();
+    const intervalId = setInterval(fetchBadgeCounts, 30000);
+    window.addEventListener("focus", fetchBadgeCounts);
+    window.addEventListener("cbs:daily-collections-updated", fetchBadgeCounts);
+    window.addEventListener("cbs:pending-approvals-updated", fetchBadgeCounts);
 
     return () => {
       cancelled = true;
       clearInterval(intervalId);
-      window.removeEventListener("focus", fetchPendingCount);
+      window.removeEventListener("focus", fetchBadgeCounts);
       window.removeEventListener(
         "cbs:daily-collections-updated",
-        fetchPendingCount
+        fetchBadgeCounts
+      );
+      window.removeEventListener(
+        "cbs:pending-approvals-updated",
+        fetchBadgeCounts
       );
     };
-  }, [canViewDailyCollections, location.pathname]);
+  }, [canViewDailyCollections, canViewPendingApprovals, location.pathname]);
 
   const visibleItems = navigation.filter((item) => can(item.permission));
 
@@ -170,7 +196,9 @@ export default function Sidebar({
                 const badgeCount =
                   item.path === "/dashboard/daily-collections"
                     ? pendingCollectionsCount
-                    : 0;
+                    : item.path === "/dashboard/pending-approvals"
+                      ? pendingApprovalsCount
+                      : 0;
                 const badgeLabel = badgeCount > 99 ? "99+" : String(badgeCount);
 
                 return (

@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 
 import { AuthProvider } from "./context/AuthContext";
+import { ToastProvider } from "./context/ToastContext";
 import { useAuth } from "./hooks/useAuth";
 import ProtectedRoute from "./components/ProtectedRoute";
 
@@ -58,8 +59,9 @@ function HomeRedirect() {
 function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <Routes>
+      <ToastProvider>
+        <AuthProvider>
+          <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/unauthorized" element={<Unauthorized />} />
 
@@ -134,7 +136,18 @@ function App() {
                   <Route path="settings" element={<Settings />} />
                 </Route>
 
-                <Route element={<PermissionRoute permission={["deposits.approve", "withdrawals.approve", "transfers.approve"]} />}>
+                <Route
+                  element={
+                    <PermissionRoute
+                      permission={[
+                        "deposits.approve",
+                        "withdrawals.approve",
+                        "transfers.approve",
+                        "loans.approve",
+                      ]}
+                    />
+                  }
+                >
                   <Route path="pending-approvals" element={<PendingApprovals />} />
                 </Route>
               </Route>
@@ -144,7 +157,8 @@ function App() {
           <Route path="/" element={<HomeRedirect />} />
           <Route path="*" element={<HomeRedirect />} />
         </Routes>
-      </AuthProvider>
+        </AuthProvider>
+      </ToastProvider>
     </BrowserRouter>
   );
 }

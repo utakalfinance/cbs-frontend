@@ -1,6 +1,7 @@
 
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
+import InactivityTimeoutGuard from "./common/InactivityTimeoutGuard";
 
 const ProtectedRoute = () => {
   const { user, loading } = useAuth();
@@ -13,7 +14,12 @@ const ProtectedRoute = () => {
     return <Navigate to="/login" replace />;
   }
 
-  return <Outlet />;
+  return (
+    <>
+      <InactivityTimeoutGuard />
+      <Outlet />
+    </>
+  );
 };
 
 export default ProtectedRoute;

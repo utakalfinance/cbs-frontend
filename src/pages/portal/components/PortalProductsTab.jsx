@@ -2,12 +2,14 @@ import { useState } from "react";
 import { FileText, Lock } from "lucide-react";
 import api from "../../../lib/api";
 import UnderlineTabs from "../../../components/common/UnderlineTabs";
+import { useToast } from "../../../hooks/useToast";
 import { StatusBadge } from "./PortalShared";
 import { formatDate, formatINR, pluralize } from "./portalUtils";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export default function PortalProductsTab({ termDeposits, loans, onError }) {
+  const toast = useToast();
   const [sectionTab, setSectionTab] = useState("all");
   const [expandedRdId, setExpandedRdId] = useState(null);
   const [expandedLoanId, setExpandedLoanId] = useState(null);
@@ -54,11 +56,13 @@ export default function PortalProductsTab({ termDeposits, loans, onError }) {
       link.remove();
       URL.revokeObjectURL(url);
       setPdfNotice(fileName);
+      toast.success(`Downloaded ${fileName}`);
     } catch (err) {
-      onError?.(
+      const msg =
         err.response?.data?.message ||
-          "Unable to download password-protected PDF"
-      );
+        "Unable to download password-protected PDF";
+      onError?.(msg);
+      toast.error(msg);
     } finally {
       setDownloadingKey("");
     }

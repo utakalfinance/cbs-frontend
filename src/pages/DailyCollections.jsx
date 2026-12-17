@@ -3,6 +3,7 @@ import { Plus, RefreshCw } from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 import AssociateCommissionsTab from "../components/dailyCollections/AssociateCommissionsTab";
 import AssociateMembersTab from "../components/dailyCollections/AssociateMembersTab";
 import BatchDetailsDrawer from "../components/dailyCollections/BatchDetailsDrawer";
@@ -14,6 +15,7 @@ import UnderlineTabs from "../components/common/UnderlineTabs";
 export default function DailyCollections({ embeddedInPortal = false }) {
   const { user } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
 
   const isAssociate = Boolean(user?.isAssociate || user?.role === "associate");
   const canSubmit = can("daily_collections.submit") || isAssociate;
@@ -192,7 +194,9 @@ export default function DailyCollections({ embeddedInPortal = false }) {
         `/daily-collections/commissions/${commId}/pay`,
         { payoutMode: "cash" }
       );
-      setBanner(data.message || "Commission paid.");
+      const msg = data.message || "Commission paid.";
+      setBanner(msg);
+      toast.success(msg);
       fetchCommissions();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to pay commission");
@@ -209,7 +213,9 @@ export default function DailyCollections({ embeddedInPortal = false }) {
         associateMemberId: assoc.memberId,
         enabled: nextEnabled,
       });
-      setBanner(data.message || "Associate collection access updated.");
+      const msg = data.message || "Associate collection access updated.";
+      setBanner(msg);
+      toast.success(msg);
       fetchAssociates();
     } catch (err) {
       setError(
@@ -391,6 +397,7 @@ export default function DailyCollections({ embeddedInPortal = false }) {
           onError={setError}
           onSubmitted={(msg) => {
             setBanner(msg);
+            toast.success(msg);
             setShowNewBatch(false);
             fetchBatches();
             window.dispatchEvent(new Event("cbs:daily-collections-updated"));
@@ -408,6 +415,7 @@ export default function DailyCollections({ embeddedInPortal = false }) {
           onUpdated={(nextBatch, msg) => {
             setSelectedBatch(nextBatch);
             setBanner(msg);
+            toast.success(msg);
             fetchBatches();
             window.dispatchEvent(new Event("cbs:daily-collections-updated"));
           }}

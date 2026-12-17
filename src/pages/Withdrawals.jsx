@@ -3,6 +3,7 @@ import { Eye, Plus, RefreshCw, RotateCcw, Search } from "lucide-react";
 import { useAuth } from "../hooks/useAuth";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 import WithdrawalForm from "../components/withdrawals/WithdrawalForm";
 import WithdrawalDetails from "../components/withdrawals/WithdrawalDetails";
 import PageHeader from "../components/common/PageHeader";
@@ -26,6 +27,7 @@ const INITIAL_FILTERS = {
 export default function Withdrawals() {
   const { user } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
   const canCreate = can("withdrawals.create");
   const canApproveWithdrawals = can("withdrawals.approve");
 
@@ -484,6 +486,8 @@ export default function Withdrawals() {
               onSuccess={() => {
                 setShowForm(false);
                 fetchWithdrawals(1, filters);
+                window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
+                toast.success("Withdrawal request submitted.");
               }}
             />
           </div>
@@ -502,6 +506,7 @@ export default function Withdrawals() {
             onUpdated={(updated) => {
               setSelectedWithdrawal(updated);
               fetchWithdrawals(pagination.page, filters);
+              window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
             }}
             onClose={() => setSelectedWithdrawal(null)}
           />

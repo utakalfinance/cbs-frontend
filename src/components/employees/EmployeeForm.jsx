@@ -1,5 +1,27 @@
 import { useState } from "react";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
+
+const generateTempStaffPassword = () => {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghjkmnpqrstuvwxyz";
+  const digits = "23456789";
+  const symbols = "@#$%&*";
+  const pick = (pool) => pool[Math.floor(Math.random() * pool.length)];
+  const raw = [
+    pick(upper),
+    pick(upper),
+    pick(lower),
+    pick(lower),
+    pick(lower),
+    pick(digits),
+    pick(digits),
+    pick(symbols),
+    pick(upper),
+    pick(digits),
+  ];
+  return raw.sort(() => Math.random() - 0.5).join("");
+};
 
 const initialForm = {
   employeeId: "",
@@ -51,6 +73,7 @@ export default function EmployeeForm({
   const { user } = useAuth();
   const isSuperAdmin = user?.role === "super_admin";
   const [form, setForm] = useState(() => buildInitialEmployeeForm(employee));
+  const [showPassword, setShowPassword] = useState(false);
 
   const defaultBranch =
     branches.find((b) => b.branchCode === user?.branchCode) ||
@@ -173,18 +196,48 @@ export default function EmployeeForm({
 
         {!employee && (
           <div>
-            <label className="mb-1 block text-xs font-medium text-gray-700">
-              Initial Password * (min 6 chars)
-            </label>
-            <input
-              type="password"
-              name="password"
-              value={form.password}
-              onChange={handleChange}
-              minLength={6}
-              required
-              className={inputClass}
-            />
+            <div className="mb-1 flex items-center justify-between">
+              <label className="block text-xs font-medium text-gray-700">
+                Temporary Password * (min 6 chars)
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setForm((prev) => ({
+                    ...prev,
+                    password: generateTempStaffPassword(),
+                  }));
+                  setShowPassword(true);
+                }}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-blue-900 hover:underline"
+              >
+                <KeyRound size={11} />
+                Generate
+              </button>
+            </div>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="password"
+                value={form.password}
+                onChange={handleChange}
+                minLength={6}
+                required
+                placeholder="Enter or generate password"
+                className={`${inputClass} pr-9`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-gray-400 hover:text-gray-700"
+              >
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
+            <p className="mt-1 text-[11px] text-slate-500">
+              A welcome email with login URL &amp; credentials will be sent to this email.
+            </p>
           </div>
         )}
 

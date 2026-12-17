@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { AlertTriangle, Check, CheckCircle, Copy, Lock, Printer } from "lucide-react";
 import api from "../../lib/api";
 import usePermission from "../../hooks/usePermission";
+import { useToast } from "../../hooks/useToast";
 import BrandMark from "../common/BrandMark";
 import StatusBadge from "../common/StatusBadge";
 import { formatDate, formatINR } from "../../utils/formatters";
@@ -25,6 +26,7 @@ const statusConfig = {
 };
 
 function CopyButton({ value }) {
+  const toast = useToast();
   const [copied, setCopied] = useState(false);
 
   if (!value) return null;
@@ -33,6 +35,7 @@ function CopyButton({ value }) {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
+      toast.info("Copied to clipboard", { duration: 2200 });
       setTimeout(() => setCopied(false), 1500);
     } catch {
       // Clipboard API may be unavailable in restricted contexts

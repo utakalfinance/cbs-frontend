@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Building2, Eye, EyeOff, KeyRound, LogOut, ShieldCheck } from "lucide-react";
 import api from "../../lib/api";
+import { useAuth } from "../../hooks/useAuth";
+import { useToast } from "../../hooks/useToast";
 import { formatDateTime } from "../../utils/formatters";
 import SideDrawer from "../common/SideDrawer";
 import StatusBadge from "../common/StatusBadge";
@@ -12,6 +14,8 @@ export default function StaffProfileDrawer({
   onLogout,
   onClose,
 }) {
+  const { setUser } = useAuth();
+  const toast = useToast();
   const [pwdForm, setPwdForm] = useState({
     currentPassword: "",
     newPassword: "",
@@ -42,7 +46,12 @@ export default function StaffProfileDrawer({
         currentPassword: pwdForm.currentPassword,
         newPassword: pwdForm.newPassword,
       });
-      setMessage(data?.message || "Password updated successfully.");
+      if (data?.user) {
+        setUser(data.user);
+      }
+      const msg = data?.message || "Password updated successfully.";
+      setMessage(msg);
+      toast.success(msg);
       setPwdForm({
         currentPassword: "",
         newPassword: "",

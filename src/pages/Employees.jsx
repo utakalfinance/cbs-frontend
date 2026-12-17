@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Edit3, Eye, Plus, RefreshCw, Search } from "lucide-react";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 import EmployeeForm from "../components/employees/EmployeeForm";
 import EmployeeDetails from "../components/employees/EmployeeDetails";
 import PageHeader from "../components/common/PageHeader";
@@ -11,6 +12,7 @@ import StatusBadge from "../components/common/StatusBadge";
 
 export default function Employees() {
   const { can } = usePermission();
+  const toast = useToast();
   const canCreate = can("employees.create");
   const canUpdate = can("employees.update");
   const canViewBranches = can("branches.view");
@@ -31,6 +33,7 @@ export default function Employees() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   const [formModal, setFormModal] = useState(null); // null | "create" | employee
   const [selectedEmployee, setSelectedEmployee] = useState(null);
@@ -117,10 +120,17 @@ export default function Employees() {
     try {
       setSaving(true);
       setError("");
+      setMessage("");
       if (formModal === "create") {
-        await api.post("/employees", payload);
+        const { data } = await api.post("/employees", payload);
+        const msg = data?.message || "Employee registered successfully";
+        setMessage(msg);
+        toast.success(msg);
       } else {
-        await api.put(`/employees/${formModal._id}`, payload);
+        const { data } = await api.put(`/employees/${formModal._id}`, payload);
+        const msg = data?.message || "Employee updated successfully";
+        setMessage(msg);
+        toast.success(msg);
       }
       setFormModal(null);
       fetchEmployees(pagination.page);
@@ -164,6 +174,12 @@ export default function Employees() {
       {error && (
         <div className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700">
           {error}
+        </div>
+      )}
+
+      {message && (
+        <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-700">
+          {message}
         </div>
       )}
 

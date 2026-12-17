@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Eye, Plus, RefreshCw, Search } from "lucide-react";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 import FDForm from "../components/termDeposits/FDForm";
 import RDForm from "../components/termDeposits/RDForm";
 import FDDetails from "../components/termDeposits/FDDetails";
@@ -19,6 +20,7 @@ import {
 
 export default function TermDeposits() {
   const { can } = usePermission();
+  const toast = useToast();
   const canCreate = can("term_deposits.create");
 
   const [tab, setTab] = useState("fd"); // "fd" | "rd"
@@ -288,6 +290,7 @@ export default function TermDeposits() {
                 onSuccess={() => {
                   setShowCreate(false);
                   fetchItems(1);
+                  toast.success("Fixed Deposit opened successfully.");
                 }}
               />
             ) : (
@@ -296,6 +299,7 @@ export default function TermDeposits() {
                 onSuccess={() => {
                   setShowCreate(false);
                   fetchItems(1);
+                  toast.success("Recurring Deposit opened successfully.");
                 }}
               />
             )}

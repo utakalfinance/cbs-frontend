@@ -5,6 +5,7 @@ import BrandMark from "../../../components/common/BrandMark";
 import Pagination from "../../../components/common/Pagination";
 import SortHeader from "../../../components/common/SortHeader";
 import useTableSort from "../../../hooks/useTableSort";
+import { useToast } from "../../../hooks/useToast";
 import { StatusBadge } from "./PortalShared";
 import { formatDateTime, formatINR } from "./portalUtils";
 
@@ -56,6 +57,7 @@ export default function PortalStatementsTab({
   refreshTick = 0,
   onError,
 }) {
+  const toast = useToast();
   const [statement, setStatement] = useState(null);
   const [stmtSearch, setStmtSearch] = useState("");
   const [stmtEntryType, setStmtEntryType] = useState("");
@@ -104,11 +106,13 @@ export default function PortalStatementsTab({
       link.remove();
       URL.revokeObjectURL(url);
       setPdfNotice(true);
+      toast.success("Password-protected statement PDF downloaded.");
     } catch (err) {
-      onError?.(
+      const msg =
         err.response?.data?.message ||
-          "Unable to download password-protected statement PDF"
-      );
+        "Unable to download password-protected statement PDF";
+      onError?.(msg);
+      toast.error(msg);
     } finally {
       setDownloadingPdf(false);
     }

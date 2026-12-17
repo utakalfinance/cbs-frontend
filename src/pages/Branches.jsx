@@ -3,6 +3,7 @@ import { Edit3, Eye, Plus, RefreshCw, Search } from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 import BranchForm from "../components/branches/BranchForm";
 import BranchDetails from "../components/branches/BranchDetails";
 import PageHeader from "../components/common/PageHeader";
@@ -13,6 +14,7 @@ import StatusBadge from "../components/common/StatusBadge";
 export default function Branches() {
   const { user } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
   const canCreate = can("branches.create");
   const canUpdate = can("branches.update");
   const isSuperAdmin = user?.role === "super_admin";
@@ -100,8 +102,10 @@ export default function Branches() {
       setError("");
       if (formModal === "create") {
         await api.post("/branches", payload);
+        toast.success("Branch created successfully.");
       } else {
         await api.put(`/branches/${formModal._id}`, payload);
+        toast.success("Branch updated successfully.");
       }
       setFormModal(null);
       fetchBranches(pagination.page);

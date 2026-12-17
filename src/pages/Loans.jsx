@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 import LoanApplicationForm from "../components/loans/LoanApplicationForm";
 import LoanDetails from "../components/loans/LoanDetails";
 import PageHeader from "../components/common/PageHeader";
@@ -52,6 +53,7 @@ const ASSET_STYLE = {
 
 export default function Loans() {
   const { can } = usePermission();
+  const toast = useToast();
   const canApply = can("loans.apply");
   const canApprove = can("loans.approve");
 
@@ -146,7 +148,14 @@ export default function Loans() {
       setError("");
       setMessage("");
       const { data } = await api.post("/loans/eod-run");
-      setMessage(data.message || "Loan EOD job completed");
+      const reminders = data?.data?.reminders;
+      const reminderNote =
+        reminders?.totalSent > 0
+          ? ` • ${reminders.totalSent} due-date reminder email(s) sent`
+          : "";
+      const msg = (data.message || "Loan EOD job completed") + reminderNote;
+      setMessage(msg);
+      toast.success(msg);
       await fetchLoans(pagination.page);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to run Loan EOD job");
@@ -543,6 +552,8 @@ export default function Loans() {
             onSuccess={() => {
               setShowApply(false);
               fetchLoans(1);
+              window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
+              toast.success("Loan application submitted successfully.");
             }}
           />
         </SideDrawer>
@@ -560,6 +571,7 @@ export default function Loans() {
             onUpdated={(updated) => {
               setSelectedLoan(updated);
               fetchLoans(pagination.page);
+              window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
             }}
             onClose={() => setSelectedLoan(null)}
           />

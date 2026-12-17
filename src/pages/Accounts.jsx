@@ -4,6 +4,7 @@ import { Clock, Plus } from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 
 import AccountTable from "../components/accounts/AccountTable";
 import AccountForm from "../components/accounts/AccountForm";
@@ -24,6 +25,7 @@ import { useAccountActions } from "../components/accounts/controls/useAccountAct
 export default function Accounts() {
   const { user } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
 
   const [activeSection, setActiveSection] = useState("accounts");
   const [accounts, setAccounts] = useState([]);
@@ -111,12 +113,20 @@ export default function Accounts() {
     };
   }, [page, search, status, accountType]);
 
+  const handleAccountActionMessage = useCallback(
+    (msg) => {
+      setMessage(msg);
+      if (msg) toast.success(msg);
+    },
+    [toast]
+  );
+
   const actions = useAccountActions({
     canUpdate,
     fetchAccounts,
     setPage,
     setError,
-    setMessage,
+    setMessage: handleAccountActionMessage,
   });
 
   const isMakerSameAsCurrentUser =

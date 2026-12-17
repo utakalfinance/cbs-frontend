@@ -85,7 +85,12 @@ export const navigation = [
     title: "Pending Approvals",
     description: "Checker queue to approve or reject pending requests.",
     path: "/dashboard/pending-approvals",
-    permission: ["deposits.approve", "withdrawals.approve", "transfers.approve"],
+    permission: [
+      "deposits.approve",
+      "withdrawals.approve",
+      "transfers.approve",
+      "loans.approve",
+    ],
     group: "Teller & Payments",
     icon: "approvals",
   },

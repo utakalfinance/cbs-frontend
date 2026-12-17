@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import usePermission from "../../hooks/usePermission";
+import { useToast } from "../../hooks/useToast";
 import api from "../../lib/api";
 import BrandMark from "../common/BrandMark";
 import StatusBadge from "../common/StatusBadge";
@@ -21,6 +22,7 @@ import {
 export default function DepositDetails({ deposit, onUpdated, onClose }) {
   const { user } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
 
   const [actionMode, setActionMode] = useState(null); // "reject" | "reverse" | "rejectReversal" | "clear" | "bounce" | null
   const [reason, setReason] = useState("");
@@ -77,6 +79,7 @@ export default function DepositDetails({ deposit, onUpdated, onClose }) {
       setError("");
       const { data } = await api.patch(`/deposits/${deposit._id}/approve`);
       onUpdated?.(data.data);
+      toast.success(data?.message || "Deposit approved and posted to ledger.");
     } catch (err) {
       setError(err.response?.data?.message || "Failed to approve deposit");
     } finally {
@@ -90,6 +93,7 @@ export default function DepositDetails({ deposit, onUpdated, onClose }) {
       setError("");
       const { data } = await api.patch(`/deposits/${deposit._id}/reverse/approve`);
       onUpdated?.(data.data);
+      toast.success(data?.message || "Deposit reversal approved.");
     } catch (err) {
       setError(err.response?.data?.message || "Failed to approve reversal");
     } finally {
@@ -138,6 +142,7 @@ export default function DepositDetails({ deposit, onUpdated, onClose }) {
       setClearingReference("");
       setBounceCharge("");
       onUpdated?.(data.data);
+      toast.success(data?.message || "Deposit updated successfully.");
     } catch (err) {
       setError(
         err.response?.data?.message ||

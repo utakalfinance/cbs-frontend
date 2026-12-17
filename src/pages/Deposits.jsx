@@ -3,6 +3,7 @@ import { Eye, Plus, RefreshCw, RotateCcw, Search } from "lucide-react";
 import api from "../lib/api";
 import usePermission from "../hooks/usePermission";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../hooks/useToast";
 import DepositForm from "../components/deposits/DepositForm";
 import DepositDetails from "../components/deposits/DepositDetails";
 import PageHeader from "../components/common/PageHeader";
@@ -42,6 +43,7 @@ const INITIAL_FILTERS = {
 export default function Deposits() {
   const { user } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
   const canApproveDeposits = can("deposits.approve");
   const canCreate = can("deposits.create");
 
@@ -526,6 +528,8 @@ export default function Deposits() {
               onSuccess={() => {
                 setShowForm(false);
                 fetchDeposits(1, filters);
+                window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
+                toast.success("Deposit request submitted.");
               }}
             />
           </div>
@@ -544,6 +548,7 @@ export default function Deposits() {
             onUpdated={(updated) => {
               setSelectedDeposit(updated);
               fetchDeposits(pagination.page, filters);
+              window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
             }}
             onClose={() => setSelectedDeposit(null)}
           />

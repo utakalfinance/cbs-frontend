@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import api from "../../lib/api";
 import { useAuth } from "../../hooks/useAuth";
+import { useToast } from "../../hooks/useToast";
 import BrandMark from "../../components/common/BrandMark";
 import DailyCollections from "../DailyCollections";
 import PortalOverviewTab from "./components/PortalOverviewTab";
@@ -48,6 +49,7 @@ const fetchPortalBundle = async () => {
 
 export default function CustomerPortal() {
   const { user, setUser, logout } = useAuth();
+  const toast = useToast();
   const isAssociate = Boolean(user?.isAssociate || user?.role === "associate");
   const TABS = useMemo(() => {
     if (!isAssociate) return BASE_TABS;
@@ -151,7 +153,9 @@ export default function CustomerPortal() {
         newPassword: "",
         confirmPassword: "",
       });
-      setMessage(data.message || "Password updated successfully.");
+      const msg = data.message || "Password updated successfully.";
+      setMessage(msg);
+      toast.success(msg);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to update password.");
     } finally {

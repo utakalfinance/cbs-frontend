@@ -5,10 +5,12 @@ import MembersTable from "../components/members/MembersTable";
 import MemberSummaryCards from "../components/members/MemberSummaryCards";
 import PageHeader from "../components/common/PageHeader";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 import api from "../lib/api";
 
 export default function Members() {
   const { can } = usePermission();
+  const toast = useToast();
   const canSync = can("members.sync");
 
   const [members, setMembers] = useState([]);
@@ -101,7 +103,9 @@ export default function Members() {
     setMessage("");
     try {
       const { data } = await api.post("/members/sync");
-      setMessage(data?.message || "Website member sync completed.");
+      const msg = data?.message || "Website member sync completed.";
+      setMessage(msg);
+      toast.success(msg);
       await fetchMembers();
     } catch (err) {
       setError(err.response?.data?.message || "Failed to run member sync.");
@@ -136,7 +140,9 @@ export default function Members() {
     setMessage("");
     try {
       const { data } = await api.post(`/members/${targetId}/sync`);
-      setMessage(data?.message || "Member synced to CBS.");
+      const msg = data?.message || "Member synced to CBS.";
+      setMessage(msg);
+      toast.success(msg);
       await fetchMembers();
       if (selectedMember && selectedMember._id === member._id) {
         const refreshed = await api.get(`/members/${targetId}`);
@@ -169,12 +175,17 @@ export default function Members() {
       }
     }
     if (ok > 0) {
-      setMessage(
-        `Synced ${ok} selected member(s) to CBS.${fail > 0 ? ` ${fail} failed.` : ""}`
-      );
+      const msg = `Synced ${ok} selected member(s) to CBS.${fail > 0 ? ` ${fail} failed.` : ""}`;
+      setMessage(msg);
+      if (fail > 0) {
+        toast.warning(msg);
+      } else {
+        toast.success(msg);
+      }
     }
     if (fail > 0 && ok === 0) {
       setError("Failed to sync selected members.");
+      toast.error("Failed to sync selected members.");
     }
     await fetchMembers();
     setSyncingBulk(false);

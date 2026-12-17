@@ -28,6 +28,12 @@ export default function DashboardLayout({ user, onLogout, children }) {
         />
 
         <main className="flex-1 px-4 sm:px-6 py-5">
+          {user?.mustChangePassword && (
+            <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs text-amber-900">
+              <strong>Security Reminder:</strong> You are signed in with a temporary onboarding password. Please change your password via{" "}
+              <strong>Profile menu (top-right) &rarr; My Profile &rarr; Change Password</strong>.
+            </div>
+          )}
           <div className="w-full">{children}</div>
         </main>
 

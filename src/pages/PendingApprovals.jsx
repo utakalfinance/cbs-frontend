@@ -3,6 +3,7 @@ import { CheckCircle, RefreshCw, ShieldCheck, XCircle } from "lucide-react";
 import api from "../lib/api";
 import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import PageHeader from "../components/common/PageHeader";
 import SideDrawer from "../components/common/SideDrawer";
@@ -27,11 +28,17 @@ const QUEUE_TABS = [
     label: "Pending KYC",
     perm: ["customers.kyc_verify", "customers.view"],
   },
+  {
+    id: "loans",
+    label: "Pending Loans",
+    perm: ["loans.approve", "loans.view"],
+  },
 ];
 
 export default function PendingApprovals() {
   const { user } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
 
   const visibleTabs = QUEUE_TABS.filter((t) =>
     Array.isArray(t.perm) ? t.perm.some((p) => can(p)) : can(t.perm)
@@ -44,6 +51,7 @@ export default function PendingApprovals() {
     withdrawals: [],
     reversals: [],
     kyc: [],
+    loans: [],
   });
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -61,6 +69,7 @@ export default function PendingApprovals() {
   const canReverseWithdrawals = can("withdrawals.reverse");
   const canReverseTransfers = can("transfers.reverse");
   const canViewPendingKyc = can("customers.kyc_verify") || can("customers.view");
+  const canViewPendingLoans = can("loans.approve") || can("loans.view");
 
   const fetchAllQueues = useCallback(
     async ({ silent = false } = {}) => {
@@ -74,7 +83,7 @@ export default function PendingApprovals() {
         }
         setError("");
 
-        const [depRes, wdRes, depRevRes, wdRevRes, trfRevRes, kycRes] =
+        const [depRes, wdRes, depRevRes, wdRevRes, trfRevRes, kycRes, loanRes] =
           await Promise.all([
             canViewDeposits
               ? api.get("/deposits", {
@@ -121,6 +130,11 @@ export default function PendingApprovals() {
                   params: { kycStatus: "pending", page: 1, limit: 50 },
                 })
               : Promise.resolve({ data: { data: [] } }),
+            canViewPendingLoans
+              ? api.get("/loans", {
+                  params: { status: "applied", page: 1, limit: 50 },
+                })
+              : Promise.resolve({ data: { data: [] } }),
           ]);
 
         const reversals = [
@@ -147,6 +161,7 @@ export default function PendingApprovals() {
           withdrawals: wdRes.data?.data || [],
           reversals,
           kyc: kycRes.data?.data || [],
+          loans: loanRes.data?.data || [],
         });
         setSelectedIds([]);
       } catch (err) {
@@ -166,6 +181,7 @@ export default function PendingApprovals() {
       canReverseWithdrawals,
       canReverseTransfers,
       canViewPendingKyc,
+      canViewPendingLoans,
     ]
   );
 
@@ -188,17 +204,22 @@ export default function PendingApprovals() {
     queues.deposits.length +
     queues.withdrawals.length +
     queues.reversals.length +
-    queues.kyc.length;
+    queues.kyc.length +
+    queues.loans.length;
 
   const getReference = (item) =>
     item.depositReference ||
     item.withdrawalReference ||
     item.transferReference ||
+    item.loanNumber ||
     item.referenceNumber ||
     "-";
 
   const getAccountSummary = (item) => {
     const type = activeTab === "reversals" ? item._queueType : activeTab;
+    if (type === "loans") {
+      return `${item.customer?.fullName || "Customer"} (${item.customer?.customerCode || "—"})`;
+    }
     if (type === "deposits" || type === "withdrawals") {
       return item.account?.accountNumber || "-";
     }
@@ -212,6 +233,9 @@ export default function PendingApprovals() {
 
   const getTypeLabel = (item) => {
     const type = activeTab === "reversals" ? item._queueType : activeTab;
+    if (type === "loans") {
+      return `${String(item.loanType || "loan").replaceAll("_", " ")} (${item.tenureMonths}m @ ${item.interestRate}%)`;
+    }
     const suffix = activeTab === "reversals" ? " reversal" : "";
     if (type === "deposits") return `${item.paymentMode} deposit${suffix}`;
     if (type === "withdrawals") return `${item.withdrawalMode} withdrawal${suffix}`;
@@ -219,6 +243,13 @@ export default function PendingApprovals() {
   };
 
   const isBlockedByMakerChecker = (item) => {
+    if (activeTab === "loans") {
+      const makerId = item.appliedBy?._id || item.appliedBy;
+      const isMaker = Boolean(
+        makerId && currentUserId && makerId === currentUserId
+      );
+      return isMaker && user?.role !== "super_admin";
+    }
     const isReversalTab = activeTab === "reversals";
     const makerId = isReversalTab
       ? item.reversalRequestedBy?._id || item.reversalRequestedBy
@@ -235,6 +266,7 @@ export default function PendingApprovals() {
       if (item?._queueType === "withdrawals") return canReverseWithdrawals;
       return canReverseTransfers;
     }
+    if (queue === "loans") return can("loans.approve");
     if (queue === "deposits") return can("deposits.approve");
     if (queue === "withdrawals") return can("withdrawals.approve");
     return can("transfers.approve");
@@ -244,6 +276,7 @@ export default function PendingApprovals() {
     if (queue === "reversals") {
       return canApproveQueue("reversals", item);
     }
+    if (queue === "loans") return can("loans.approve");
     if (queue === "deposits") return can("deposits.reject");
     if (queue === "withdrawals") return can("withdrawals.reject");
     return can("transfers.reject");
@@ -276,7 +309,7 @@ export default function PendingApprovals() {
         ["Reference", getReference(item)],
         ["Type", getTypeLabel(item)],
         ["Account(s)", getAccountSummary(item)],
-        ["Amount", formatAmount(item.amount)],
+        ["Amount", formatAmount(item.principalAmount ?? item.amount)],
       ],
     });
   };
@@ -287,7 +320,7 @@ export default function PendingApprovals() {
     const isReversal = activeTab === "reversals";
     const isReject = action === "reject";
     const totalAmt = selectedItems.reduce(
-      (sum, it) => sum + Number(it.amount || 0),
+      (sum, it) => sum + Number(it.principalAmount ?? it.amount ?? 0),
       0
     );
 
@@ -329,11 +362,11 @@ export default function PendingApprovals() {
           ? `/${queueType}/${item._id}/reverse/${action}`
           : `/${queueType}/${item._id}/${action}`;
         await api.patch(url, body);
-        setMessage(
-          `${getReference(item)} ${
-            action === "approve" ? "approved & posted" : "rejected"
-          } successfully.`
-        );
+        const msg = `${getReference(item)} ${
+          action === "approve" ? "approved & posted" : "rejected"
+        } successfully.`;
+        setMessage(msg);
+        toast.success(msg);
       } else {
         let succeeded = 0;
         let failed = 0;
@@ -354,14 +387,20 @@ export default function PendingApprovals() {
         }
 
         if (succeeded > 0) {
-          setMessage(
-            `${succeeded} item(s) ${
-              action === "approve" ? "approved & posted" : "rejected"
-            }.${failed > 0 ? ` ${failed} failed.` : ""}`
-          );
+          const msg = `${succeeded} item(s) ${
+            action === "approve" ? "approved & posted" : "rejected"
+          }.${failed > 0 ? ` ${failed} failed.` : ""}`;
+          setMessage(msg);
+          if (failed > 0) {
+            toast.warning(msg);
+          } else {
+            toast.success(msg);
+          }
         }
         if (failed > 0 && succeeded === 0) {
-          setError(lastErr || "Bulk action failed.");
+          const errMsg = lastErr || "Bulk action failed.";
+          setError(errMsg);
+          toast.error(errMsg);
         } else if (failed > 0 && lastErr) {
           setError(`${failed} item(s) failed: ${lastErr}`);
         }
@@ -369,6 +408,7 @@ export default function PendingApprovals() {
 
       setDialogState(null);
       await fetchAllQueues({ silent: true });
+      window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
     } catch (err) {
       setError(err.response?.data?.message || `Failed to ${action} request`);
       setDialogState(null);
@@ -402,7 +442,7 @@ export default function PendingApprovals() {
     <div className="space-y-4">
       <PageHeader
         title="Pending Approvals"
-        subtitle={`Maker-checker authorization queue across Deposits, Withdrawals, Reversals, and KYC (${totalPending} pending).`}
+        subtitle={`Maker-checker authorization queue across Deposits, Withdrawals, Reversals, KYC, and Loans (${totalPending} pending).`}
         actions={
           <button
             type="button"
@@ -619,12 +659,14 @@ export default function PendingApprovals() {
                         {getAccountSummary(item)}
                       </td>
                       <td className="px-4 py-2.5 text-right font-mono font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                        {formatAmount(item.amount)}
+                        {formatAmount(item.principalAmount ?? item.amount)}
                       </td>
                       <td className="px-4 py-2.5 text-xs text-slate-700">
-                        {isReversalTab
-                          ? item.reversalRequestedBy?.name || "-"
-                          : item.initiatedBy?.name || "-"}
+                        {activeTab === "loans"
+                          ? item.appliedBy?.name || "-"
+                          : isReversalTab
+                            ? item.reversalRequestedBy?.name || "-"
+                            : item.initiatedBy?.name || "-"}
                       </td>
                       <td className="px-4 py-2.5 font-mono text-[11px] text-slate-500 tabular-nums whitespace-nowrap">
                         {formatDate(
@@ -705,6 +747,7 @@ export default function PendingApprovals() {
             onUpdated={(updated) => {
               setKycReviewCustomer(updated);
               fetchAllQueues({ silent: true });
+              window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
             }}
             onClose={() => setKycReviewCustomer(null)}
           />

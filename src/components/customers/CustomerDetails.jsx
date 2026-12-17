@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import usePermission from "../../hooks/usePermission";
+import { useToast } from "../../hooks/useToast";
 import api from "../../lib/api";
 import CustomerKycTab from "./details/CustomerKycTab";
 import CustomerPortalTab from "./details/CustomerPortalTab";
@@ -34,6 +35,7 @@ function CustomerDetailsContent({
   onClose,
 }) {
   const { can } = usePermission();
+  const toast = useToast();
   const canManagePortal = can("customers.portal_manage");
   const canUnmaskPii = can("customers.unmask_pii");
   const canVerifyKyc = can("customers.kyc_verify");
@@ -159,7 +161,9 @@ function CustomerDetailsContent({
         onUpdated?.(data.data);
       }
       afterSuccess?.(data);
-      setMessage(data?.message || fallbackMessage);
+      const msg = data?.message || fallbackMessage;
+      setMessage(msg);
+      toast.success(msg);
       if (refresh360) {
         refresh360Summary(details._id);
       }
@@ -358,7 +362,9 @@ function CustomerDetailsContent({
         closePreview();
       }
       setDetailsOverride(data.data);
-      setMessage(data.message || "KYC document deleted.");
+      const msg = data.message || "KYC document deleted.";
+      setMessage(msg);
+      toast.success(msg);
       onUpdated?.(data.data);
       refresh360Summary(details._id);
     } catch (err) {

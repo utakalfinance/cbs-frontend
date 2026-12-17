@@ -21,10 +21,12 @@ import SideDrawer from "../components/common/SideDrawer";
 
 import usePermission from "../hooks/usePermission";
 import { useAuth } from "../hooks/useAuth";
+import { useToast } from "../hooks/useToast";
 
 export default function Customers() {
   const { user } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
 
   const [customers, setCustomers] = useState([]);
   const [branches, setBranches] = useState([]);
@@ -147,9 +149,12 @@ export default function Customers() {
       const { data } = await api.post("/customers", form);
 
       setModal(null);
-      setMessage(data.message || "Customer onboarded successfully.");
+      const msg = data.message || "Customer onboarded successfully.";
+      setMessage(msg);
+      toast.success(msg);
       setPage(1);
       await fetchCustomers();
+      window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
     } catch (err) {
       setModalError(
         err.response?.data?.message ||
@@ -172,7 +177,9 @@ export default function Customers() {
 
       setModal(null);
       setSelectedCustomer(null);
-      setMessage(data.message || "Customer updated successfully.");
+      const msg = data.message || "Customer updated successfully.";
+      setMessage(msg);
+      toast.success(msg);
       await fetchCustomers();
     } catch (err) {
       setModalError(
@@ -200,7 +207,9 @@ export default function Customers() {
 
       setDeactivateTarget(null);
       setDeactivateReason("");
-      setMessage(data.message || "Customer deactivated successfully.");
+      const msg = data.message || "Customer deactivated successfully.";
+      setMessage(msg);
+      toast.success(msg);
       await fetchCustomers();
     } catch (err) {
       setError(
@@ -531,6 +540,7 @@ export default function Customers() {
               onUpdated={(updated) => {
                 setSelectedCustomer(updated);
                 fetchCustomers();
+                window.dispatchEvent(new Event("cbs:pending-approvals-updated"));
               }}
               onClose={() => setModal(null)}
             />

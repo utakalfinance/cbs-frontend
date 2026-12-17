@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, RotateCcw, Save } from "lucide-react";
 import api from "../lib/api";
+import { useAuth } from "../hooks/useAuth";
 import usePermission from "../hooks/usePermission";
+import { useToast } from "../hooks/useToast";
 import ConfirmDialog from "../components/common/ConfirmDialog";
 import PageHeader from "../components/common/PageHeader";
 
@@ -21,7 +23,9 @@ const MONTHS = [
 ];
 
 export default function Settings() {
+  const { setUser } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
   const canUpdate = can("settings.update");
 
   const [form, setForm] = useState(null);
@@ -126,7 +130,15 @@ export default function Settings() {
       setMessage("");
       const { data } = await api.put("/settings", form);
       applyResponse(data.data);
-      setMessage(data.message || "Settings saved successfully");
+      const nextTimeout = Number(data?.data?.compliance?.sessionTimeoutMinutes);
+      if (Number.isFinite(nextTimeout) && nextTimeout > 0) {
+        setUser((prev) =>
+          prev ? { ...prev, sessionTimeoutMinutes: nextTimeout } : prev
+        );
+      }
+      const msg = data.message || "Settings saved successfully";
+      setMessage(msg);
+      toast.success(msg);
     } catch (err) {
       setError(err.response?.data?.message || "Failed to save system settings");
     } finally {
@@ -142,7 +154,9 @@ export default function Settings() {
       setMessage("");
       const { data } = await api.post("/settings/reset");
       applyResponse(data.data);
-      setMessage(data.message || "Settings restored to defaults");
+      const msg = data.message || "Settings restored to defaults";
+      setMessage(msg);
+      toast.success(msg);
     } catch (err) {
       setError(
         err.response?.data?.message || "Failed to reset system settings"

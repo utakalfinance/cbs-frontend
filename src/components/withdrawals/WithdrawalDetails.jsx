@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Ban, CheckCircle, Printer, RotateCcw, XCircle } from "lucide-react";
 import { useAuth } from "../../hooks/useAuth";
 import usePermission from "../../hooks/usePermission";
+import { useToast } from "../../hooks/useToast";
 import api from "../../lib/api";
 import BrandMark from "../common/BrandMark";
 import StatusBadge from "../common/StatusBadge";
@@ -14,6 +15,7 @@ import {
 export default function WithdrawalDetails({ withdrawal, onUpdated, onClose }) {
   const { user } = useAuth();
   const { can } = usePermission();
+  const toast = useToast();
 
   const [actionMode, setActionMode] = useState(null); // "reject" | "cancel" | "reverse" | "rejectReversal" | null
   const [reason, setReason] = useState("");
@@ -64,6 +66,7 @@ export default function WithdrawalDetails({ withdrawal, onUpdated, onClose }) {
       setError("");
       const { data } = await api.patch(`/withdrawals/${withdrawal._id}/approve`);
       onUpdated?.(data.data);
+      toast.success(data?.message || "Withdrawal approved and posted to ledger.");
     } catch (err) {
       setError(err.response?.data?.message || "Failed to approve withdrawal");
     } finally {
@@ -79,6 +82,7 @@ export default function WithdrawalDetails({ withdrawal, onUpdated, onClose }) {
         `/withdrawals/${withdrawal._id}/reverse/approve`
       );
       onUpdated?.(data.data);
+      toast.success(data?.message || "Withdrawal reversal approved.");
     } catch (err) {
       setError(err.response?.data?.message || "Failed to approve reversal");
     } finally {
@@ -116,6 +120,7 @@ export default function WithdrawalDetails({ withdrawal, onUpdated, onClose }) {
       setActionMode(null);
       setReason("");
       onUpdated?.(data.data);
+      toast.success(data?.message || "Withdrawal updated successfully.");
     } catch (err) {
       setError(
         err.response?.data?.message || `Failed to ${actionMode} withdrawal`

@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { Check, Copy, Eye, EyeOff } from "lucide-react";
+import { useToast } from "../../../hooks/useToast";
 
 export { default as StatusBadge } from "../../../components/common/StatusBadge";
 
 export function CopyButton({ value, label = "Copy", compact = false }) {
+  const toast = useToast();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -11,6 +13,7 @@ export function CopyButton({ value, label = "Copy", compact = false }) {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
+      toast.info("Copied to clipboard", { duration: 2200 });
       setTimeout(() => setCopied(false), 1500);
     } catch {
       // ignore clipboard restrictions
